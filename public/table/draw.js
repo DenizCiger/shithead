@@ -229,7 +229,7 @@ function table(x) {
       `M-900 ${b} 140 ${b - 4} 292 ${b} 1290 ${b - 4} 1290 ${b + 36} 262 ${b + 40} 120 ${b + 36} -900 ${b + 39}z`,
     ],
     wall = { port: 142, land: 74 }[vp],
-    f = st.picker?.to === st.turn ? { main: '', mine: '', line: [], color: Y } : flow(x),
+    f = x.desk && st.picker?.to === st.turn ? { main: '', mine: '', line: [], color: Y } : flow(x),
     picked = st.victim
       ? g.seats
           .slice(1)
@@ -244,7 +244,7 @@ function table(x) {
       `<g transform="scale(${x.desk ? 0.769 : 1} 1)">${pa(sheet, TAB)}${pa(edge, RIM)}</g>` +
       `<g class="flow"><g class="run">${pa(f.main, f.color)}${f.line.map((d) => pa(d, st.turn || theirs(st) ? MU : Y)).join('')}</g>${f.mine ? pa(f.mine, Y) : ''}</g>` +
       (picked && `<g class="pinks">${picked}</g>`) +
-      (st.picker ? pickerStem(x) : ''),
+      (x.desk && st.picker ? pickerStem(x) : ''),
   );
 }
 
@@ -274,7 +274,7 @@ function seat(p, x, b) {
     out = p.out,
     col = p.off ? mix(TAB, W, 0.3) : p.color,
     lit = hit || st.joker?.to === p.seat || st.victim || (p.turn && !st.joker),
-    fg = st.picker?.to === p.seat ? W : lit ? K : out ? G : W,
+    fg = desk && st.picker?.to === p.seat ? W : lit ? K : out ? G : W,
     mood = hit ? 'grin' : '',
     tall = p.fresh || p.drunk,
     gone = out ? (st.victim ? ' ou' : ' ou gone') : '',
@@ -378,12 +378,12 @@ const action = (id, q, label, { ranks, note, quiet: eat, hot } = {}) =>
   );
 const hint = (q, t) => at(q, t, 'tip', { z: 61 });
 const outline = (q, t) => at(q, `${slab(q.w, q.h, 'none', { s: 1, line: mix(FLO, W, 0.4) })}<span>${t}</span>`, 'gh', { z: 61 });
-/* the buttons are always at the same places. Nothing to press: only what I can do meanwhile */
+/* the buttons are always at the same places, and one alone on a phone is as wide as two. Nothing to press: only what I can do meanwhile */
 function buttons(x) {
   const { st, g, port } = x,
     wide = port ? { x: 10, y: g.go.y, w: 370, h: g.go.h } : g.go;
   if (st.own === 'watch') {
-    const q = g.eat,
+    const q = g.eat, // the words beside it need the rest
       half = { ...q, w: q.w / 2 - 4 },
       two = st.kick && !st.vote,
       sure = st.kick?.sure,
@@ -394,26 +394,27 @@ function buttons(x) {
       (two ? at(k, btn('out', k.w, k.h, sure ? 'Sure?' : 'Kick', sure ? P : 'none', sure ? '' : G), '', { z: 90 }) : '')
     );
   }
-  if (st.own === 'swap') return st.players[0].done ? hint(wide, st.waiting) : action('ready', g.go, 'Ready');
+  if (st.own === 'swap') return st.players[0].done ? hint(wide, st.waiting) : action('ready', wide, 'Ready');
   if (st.joker?.to === 0)
     return (
       action('parry', g.parry, 'Parry', { note: st.level === 'assisted' ? 'send it back' : '' }) +
       action('accept', g.eatJ, 'Eat pile', { quiet: true, hot: true })
     );
   if (st.players[0].out) return '';
-  if (st.turn || st.joker) return st.picker || st.joker || st.turn < 0 ? '' : hint(wide, 'Tap a player to throw an emoji.');
+  if (st.turn || st.joker) return (x.desk && st.picker) || st.joker || st.turn < 0 ? '' : hint(wide, 'Tap a player to throw an emoji.');
   if (st.victim || st.aim) return '';
-  if (st.stuck) return action('eat', g.eat, 'Eat pile'); // nothing fits: only one thing to do, so that one is yellow
-  const eat = st.take ? action('eat', g.eat, 'Eat pile', { quiet: true }) : '';
-  if (st.own === 'blind') return eat + (st.sel.length ? action('throw', g.go, 'Flip') : '');
-  return eat + (st.sel.length ? action('throw', g.go, 'Throw', { ranks: throwing(st) }) : outline(g.go, 'Pick a card'));
+  if (st.stuck) return action('eat', port ? wide : g.eat, 'Eat pile'); // nothing fits: only one thing to do, so that one is yellow
+  const eat = st.take ? action('eat', g.eat, 'Eat pile', { quiet: true }) : '',
+    go = eat ? g.go : wide;
+  if (st.own === 'blind') return eat + (st.sel.length ? action('throw', go, 'Flip') : '');
+  return eat + (st.sel.length ? action('throw', go, 'Throw', { ranks: throwing(st) }) : outline(go, 'Pick a card'));
 }
 /** On phones the last entries of the chat lie on the table and open it. What lies on the pile is not told again. */
 export const entry = (e) =>
   e.move || e.sys ? esc(e.text) : `<b${e.seat >= 0 ? ` style="color:${tint(e.color, 0.5)}"` : ''}>${esc(e.name)}</b> ${esc(e.text)}`;
 function log(x) {
   const { st, g } = x;
-  if (x.desk || st.own === 'swap' || st.vote || st.picker || (st.joker?.to === 0 && x.port)) return '';
+  if (x.desk || st.own === 'swap' || st.vote || (st.joker?.to === 0 && x.port)) return '';
   const l = st.log,
     k = st.thrower == null ? -1 : l.findLastIndex((e) => e.move);
   return at(
@@ -492,7 +493,7 @@ function own(x) {
   /* watching: their place, their open cards, their hand from behind */
   const n = Math.min(6, p.hand),
     [w, h, sx] = [70, 98, 26],
-    q0 = { x: g.cx - (w + sx * (n - 1)) / 2, y: x.desk ? 546 : x.land ? 280 : g.at(600), w, h };
+    q0 = { x: g.cx - (w + sx * (n - 1)) / 2, y: x.desk ? 546 : x.land ? 280 : g.at(572), w, h };
   return (
     reserve(x) +
     Array.from({ length: n }, (_, i) =>
@@ -535,29 +536,52 @@ const emos = (w, h, f = () => 0) =>
 const pickerStem = (x) => {
   const q = x.g.seats[x.st.picker.to],
     p = x.g.pick,
-    [a, b] = x.desk ? [p.x, p.x + p.w] : [q.x - 3, q.x + q.w + 3],
-    u = x.desk ? 9 : 4;
-  return pa(`M${a} ${q.y - u + 3} ${b} ${q.y - u} ${b} ${p.y + 12} ${a} ${p.y + 12}z`, DK);
+    [a, b] = [p.x, p.x + p.w];
+  return pa(`M${a} ${q.y - 6} ${b} ${q.y - 9} ${b} ${p.y + 12} ${a} ${p.y + 12}z`, DK);
 };
 function picker(x) {
-  const { g, st, desk } = x,
+  const { g, st } = x,
     q = g.pick,
     { to, out, sure } = st.picker,
     name = esc(st.players[to].name),
-    word2 = sure ? 'Sure?' : out === 'kick' ? (desk ? 'Kick them out' : 'Kick') : desk ? 'Vote them out' : 'Vote out',
+    word2 = sure ? 'Sure?' : out === 'kick' ? 'Kick them out' : 'Vote them out',
     kick = out
-      ? btn('out', (desk ? 4 : 2) * q.cw - 2, q.ch - 2, word2, sure ? P : 'none', sure ? '' : G).replace(
+      ? btn('out', 4 * q.cw - 2, q.ch - 2, word2, sure ? P : 'none', sure ? '' : G).replace(
           '<button',
           `<button aria-label="${out === 'kick' ? 'Kick' : 'Vote out'} ${name}"`,
         )
       : '';
   return `<div class="ov pi" style="left:${q.x}px;top:${q.y}px;width:${q.w}px;height:${q.h}px"><svg class="sl" width="${q.w}" height="${q.h}">${pa(`M0 0H${q.w}V${q.h - 3}L${q.w * 0.6} ${q.h} 0 ${q.h - 2}z`, DK)}</svg><div class="em pk" role="group" aria-label="Throw at ${name}" style="left:${(q.w - q.cols * q.cw) / 2}px;top:${q.pad}px;width:${q.cols * q.cw}px">${emos(q.cw, q.ch)}${kick}</div></div>`;
 }
+const grid = ({ port, land }, cls = '') => {
+  const [w, h] = port ? [72, 58] : land ? [58, 56] : [70, 80];
+  return `<div class="em${cls}" style="width:${(port ? 5 : 7) * w}px">${emos(w, h, port ? (i, k) => (i === k ? 36 : 0) : undefined)}</div>`;
+};
+/** The emojis for one player on a phone: a drawer over my cards, where they also lie once I am out. It is a layer of its own, so opening it
+    neither moves nor stops anything on the table. */
+export function drawer(x) {
+  const { g, st, port } = x;
+  if (!st.picker || x.desk) return '';
+  const { to, out, sure } = st.picker,
+    { name } = st.players[to],
+    q = g.seats[to],
+    y = port ? g.tray.y + 8 : 252,
+    h = g.H - y,
+    room = port ? g.W - 80 - (out ? 108 : 0) : 230,
+    words = 'Throw at ' + name,
+    size = nameSize(words, port ? 30 : 28, room),
+    kick = out
+      ? btn('out', 100, 44, sure ? 'Sure?' : out === 'kick' ? 'Kick' : 'Vote out', sure ? P : 'none', sure ? '' : G).replace(
+          '<button',
+          `<button aria-label="${out === 'kick' ? 'Kick' : 'Vote out'} ${esc(name)}"`,
+        )
+      : '';
+  return `<div class="dr" role="group" aria-label="Throw at ${esc(name)}"><div class="fr" style="left:${q.x - 4}px;top:${q.y - 6}px;width:${q.w + 8}px;height:${q.h + 10}px">${slab(q.w + 8, q.h + 10, 'none', { s: 1, line: W, lw: 3 })}</div><div class="dw ${x.vp}" style="top:${y}px;height:${h}px"><svg class="sl" width="${g.W}" height="${h}">${pa(`M-900 3 90 0 ${g.W - 120} 4 ${g.W + 900} 1V${h + 900}H-900z`, DK)}</svg><div class="dh"><b style="font-size:${size.toFixed(1)}px">${esc(words)}</b>${kick}</div>${grid(x)}${icb('close', 'Close')}</div></div>`;
+}
 function bench(x) {
-  const { port, land, st } = x,
-    [w, h] = port ? [72, 58] : land ? [58, 56] : [70, 80],
+  const { st } = x,
     lost = st.rules.jokers;
-  return `<div class="bn ${x.vp}"><div class="bh"><b>You're out. ${nth[st.players[0].place]}!</b><span>${st.throwing == null ? 'Pick one, then tap a player.' : 'Now tap a player.'}</span></div><div class="em${st.throwing == null ? '' : ' chosen'}" style="width:${(port ? 5 : 7) * w}px">${emos(w, h, port ? (i, k) => (i === k ? 36 : 0) : undefined).replace(`data-emoji="${st.throwing}"`, `data-emoji="${st.throwing}" aria-pressed="true"`)}</div>${lost ? '<small>A Joker can still bring you back.</small>' : ''}</div>`;
+  return `<div class="bn ${x.vp}"><div class="bh"><b>You're out. ${nth[st.players[0].place]}!</b><span>${st.throwing == null ? 'Pick one, then tap a player.' : 'Now tap a player.'}</span></div>${grid(x, st.throwing == null ? '' : ' chosen').replace(`data-emoji="${st.throwing}"`, `data-emoji="${st.throwing}" aria-pressed="true"`)}${lost ? '<small>A Joker can still bring you back.</small>' : ''}</div>`;
 }
 /** The vote about somebody. Next to the table on a phone, in the chat column on a desk. */
 export function voteCard(v, w, port) {
@@ -582,7 +606,7 @@ export function voteCard(v, w, port) {
 function above(x) {
   const { st, g, port, land } = x;
   let s = '';
-  if (st.picker) s += picker(x);
+  if (st.picker && x.desk) s += picker(x);
   if (st.vote && g.vote)
     s += `<div class="ov vt" style="left:${g.vote.x}px;top:${g.vote.y}px;width:${g.vote.w}px;height:${g.vote.h}px">${slab(g.vote.w, g.vote.h, DK, { s: 1 })}${voteCard(st.vote, g.vote.w, port)}</div>`;
   if (st.offline) {
@@ -604,7 +628,7 @@ export function render(st, vp, height) {
   st.players.slice(1).forEach((p) => {
     const b = g.seats[p.seat],
       tap = {
-        z: p.off && st.picker?.to === p.seat && st.picker.out ? 101 : 0,
+        z: x.desk && p.off && st.picker?.to === p.seat && st.picker.out ? 101 : 0,
         attrs: `data-seat="${p.seat}" role="button" tabindex="0" aria-label="${esc(p.name)}"`,
       };
     if (vp !== 'desk') return out.push(at(b, seat(p, x, b), 'seat' + cls(p), tap));
@@ -693,6 +717,6 @@ export function render(st, vp, height) {
   });
   out.push(prompt(x), buttons(x));
   if (st.players[0].out && st.own !== 'watch') out.push(at(g.tray, bench(x), 'bench', { z: 60 }));
-  out.push(top(x), above(x));
+  out.push(top(x), above(x), drawer(x));
   return { html: out.join(''), x };
 }

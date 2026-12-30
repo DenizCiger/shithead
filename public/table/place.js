@@ -38,13 +38,13 @@ export const theirs = (st) => st.own === 'watch' && !st.turn && !st.joker;
 /* my three cards when they are not a hand: [w, h, gap, y], then the words that go with them */
 const OWN = {
   port: {
-    up: [84, 118, 10, 600],
-    blind: [96, 134, 12, 600],
-    mid: 326,
+    up: [88, 123, 10, 588],
+    blind: [88, 123, 10, 588],
+    mid: 324,
     cx: 195,
     say: [16, 188, 296, 60],
-    l1: [59, 298, 272, 22],
-    l2: [59, 547, 272, 22],
+    l1: [55, 294, 272, 22],
+    l2: [55, 547, 272, 22],
     tip: [156, 774, 224, 58],
   },
   land: {
@@ -128,11 +128,10 @@ export function place(vp, st, height = STAGE.port[1]) {
     [W, H0] = STAGE[vp],
     g = { vp, W, H: vp === 'port' ? height : H0, seats: [] };
   for (const [k, v] of Object.entries(PLACES[vp])) g[k] = box(v);
-  /* what a shorter phone gives up: the air around the pile, a line of the log, the gap above the buttons */
+  /* what a shorter phone gives up: the air around the pile and a line of the log. The place for my cards is always equally high */
   const less = vp === 'port' ? (H0 - height) / (H0 - PORT_H[0]) : 0,
-    [air, line, gap] = [62 * less, 18 * less, 40 * less];
+    [air, line, gap] = vp === 'port' ? [102 * less - 40, 18 * less, 40] : [0, 0, 0];
   g.low = air + line;
-  g.squeeze = Math.max(0, less);
   g.at = (y) =>
     y <= 160 ? y : y < 382 ? 160 + ((y - 160) * (222 - air)) / 222 : y < 445 ? y - air : y < 740 ? y - air - line : y - air - line - gap;
 
@@ -140,10 +139,10 @@ export function place(vp, st, height = STAGE.port[1]) {
     const space = 6,
       w = Math.min(118, (W - 16 - space * (others - 1)) / others),
       x0 = (W - (w * others + space * (others - 1))) / 2,
-      u = 1 - (0.2 * air) / 62;
+      u = Math.min(1.15, 1 - (0.2 * air) / 62);
     for (let i = 0; i < others; i++) g.seats[i + 1] = { x: x0 + i * (w + space), y: 54, w, h: 106, cx: x0 + i * (w + space) + w / 2, cy: 160 };
     g.top = { x: 0, y: 0, w: W, h: 50 };
-    g.pile = { cx: 206, cy: g.at(280), w: 112 * Math.min(1, u), h: 157 * Math.min(1, u) };
+    g.pile = { cx: 206, cy: g.at(280), w: 112 * u, h: 157 * u };
     g.deck = { x: 322, y: g.at(280) - 48, w: 52, h: 73 };
     for (const k of ['eat', 'go', 'eatJ', 'parry', 'mine', 'strip']) g[k].y = g.at(g[k].y);
     g.reserve = [0, 1, 2].map((i) => ({ x: 250 + i * 45, y: g.at(481), w: 40, h: 56 }));
@@ -154,13 +153,22 @@ export function place(vp, st, height = STAGE.port[1]) {
     const beside = lines === 1 && up && !quiet(st) ? 42 : 0;
     g.log = { x: 16 + beside, y: g.mine.y - 1 - 22 * lines - (beside ? 0 : up), w: 232 - beside, h: 22 * lines, lines };
     g.tray = { x: 0, y: g.at(536), w: W, h: g.H - g.at(536) };
-    const rows = (a, b) => [...row(a, 8, W - 8, g.at(560), 50, 54), ...row(b, 8, W - 8, g.at(656), 50, 54)],
+    const rows = (a, b) => [...row(a, 8, W - 8, g.at(557), 50, 54), ...row(b, 8, W - 8, g.at(650), 50, 54)],
+      /* few cards are bigger, and one row lies in the middle between my place and the buttons */
       lay = (l) =>
-        l.length <= 5
-          ? row(l, 10, W - 10, g.at(606), 70, 75)
-          : l.length === 6
-            ? row(l, 8, W - 8, g.at(610), 58, 63)
-            : rows(l.slice(0, Math.ceil(l.length / 2)), l.slice(Math.ceil(l.length / 2)));
+        l.length <= 6
+          ? row(
+              l,
+              8,
+              W - 8,
+              ...[
+                [g.at(571), 96, 102],
+                [g.at(578), 88, 94],
+                [g.at(590), 70, 75],
+                [g.at(599), 58, 63],
+              ][Math.max(0, l.length - 3)],
+            )
+          : rows(l.slice(0, Math.ceil(l.length / 2)), l.slice(Math.ceil(l.length / 2)));
     g.hand = lay(list);
     /* two rows break in the middle. Where that would sort the hand into can and can't, only assisted may do it */
     const n = g.hand.length,
@@ -168,7 +176,7 @@ export function place(vp, st, height = STAGE.port[1]) {
     if (n > 6 && st.level !== 'assisted')
       g.hand = g.hand.map((e, i) => {
         const b = i >= k;
-        return { ...e, x: (W - 54 * (b ? n - k : k) + 4) / 2 + (i - (b ? k : 0)) * 54, y: g.at(b ? 656 : 560) };
+        return { ...e, x: (W - 54 * (b ? n - k : k) + 4) / 2 + (i - (b ? k : 0)) * 54, y: g.at(b ? 650 : 557) };
       });
   } else if (vp === 'land') {
     const space = 6,
@@ -224,7 +232,7 @@ export function place(vp, st, height = STAGE.port[1]) {
     g.strip = { ...g.strip, w: Math.min(g.strip.w, g.mine.h + 40 + textWidth(st.players[0].name, vp === 'desk' ? 24 : 18)) };
     if (vp === 'desk') g.prompt = { ...g.prompt, x: 392, w: 300 };
   }
-  if (st.picker) emojis(g, st);
+  if (st.picker && vp === 'desk') emojis(g, st);
   if (quiet(st))
     g.prompt =
       vp === 'port' ? { x: 74, y: g.at(487), w: 170, h: 60 } : vp === 'desk' ? { x: 106, y: 536, w: 110, h: 72 } : { x: 136, y: 191, w: 170, h: 48 };
@@ -273,51 +281,22 @@ function narrow(hand, lo, hi, cy) {
     h = Math.round(w * 1.4);
   return hand.map((e, i) => ({ ...e, w, h, x: (lo + hi) / 2 + (i - n / 2) * (w + 3) + 1.5, y: cy - h / 2 }));
 }
-/* fourteen emojis at a seat: on a phone as wide as the whole row, in landscape from the seat's edge, on a desk in the seat's own place.
-   They never lie on the top card */
+/* fourteen emojis in the seat's own place on a desk. On a phone they open over my cards, see drawer() */
 function emojis(g, st) {
   const q = g.seats[st.picker.to],
-    first = g.seats[1],
-    last = g.seats[g.seats.length - 1],
-    n = g.seats.length - 1,
     out = !!st.picker.out,
-    tight = g.squeeze > 0.3,
-    ch = tight ? 42 : 46;
-  if (g.vp === 'desk') {
-    const cols = out ? 6 : 5,
-      w = out ? 284 : 264;
-    g.pick = { x: q.cx > g.pile.cx + 60 ? q.x + q.w - w + 7 : q.x - 7, y: q.y + 56, w, h: 3 * ch + 14, cw: out ? 44 : 46, ch, cols, pad: 6 };
-    return;
-  }
-  const port = g.vp === 'port',
-    cols = out ? 8 : 7,
-    pad = out ? (port ? 26 : 22) : port ? 10 : 8,
-    h = 2 * ch + pad + 8;
-  if (port) {
-    const x = n > 2 ? first.x - 3 : 8,
-      w = n > 2 ? last.x + last.w + 3 - x : 374,
-      y = q.y + q.h + 2,
-      ph = tight ? 38 : st.turn || st.level === 'expert' ? 46 : 58,
-      top = y + h + (tight ? 16 : 20),
-      end = g.mine.y - (tight ? 8 : 16),
-      k = Math.min(g.pile.h, end - 6 - ph - top);
-    g.pick = { x, y, w, h, cw: Math.floor((w - 12) / cols), ch, cols, pad };
-    g.prompt = { ...g.prompt, y: end - ph, h: ph };
-    g.pile = { ...g.pile, w: k / 1.4, h: k, cy: top + k / 2 };
-    g.deck.y = g.pile.cy - 46;
-    return;
-  }
-  const cw = out ? 45 : 46,
-    w = cols * cw + 14,
-    x = Math.min(q.x - 3, 838 - w);
-  g.pick = { x, y: q.y + q.h, w, h, cw, ch, cols, pad };
-  if (x + w < 600) {
-    g.pile.cx = Math.max(410, x + w + 99);
-    g.deck.x = g.pile.cx + 85;
-  } else {
-    g.pile.cx = Math.min(410, x - 52);
-    g.deck.y -= 12;
-  }
+    w = out ? 284 : 264,
+    ch = 46;
+  g.pick = {
+    x: q.cx > g.pile.cx + 60 ? q.x + q.w - w + 7 : q.x - 7,
+    y: q.y + 56,
+    w,
+    h: 3 * ch + 14,
+    cw: out ? 44 : 46,
+    ch,
+    cols: out ? 6 : 5,
+    pad: 6,
+  };
 }
 
 /* where card number i of a pile ends up once the next one covers it: pushed out a little, always to the same place */

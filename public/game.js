@@ -278,6 +278,12 @@ const closePicker = () => {
   ui.sure = false;
   return true;
 };
+/* on a phone the emojis are a layer of their own and the table stays as it is, on a desk they are part of the picture */
+const emojis = () => {
+  if (size.vp === 'desk' || !act.x) return redraw();
+  cur.st = state();
+  act.drawer(cur.st);
+};
 /** A button on the table or in the chat. */
 function press(id) {
   if (id === 'chat') return chat.show(true);
@@ -286,6 +292,7 @@ function press(id) {
   const { v, st } = cur,
     seat = st.own === 'watch' ? v.you : ui.picker;
   if (id === 'throw') doThrow();
+  else if (id === 'close') (closePicker(), emojis());
   else if (id === 'eat') doEat();
   else if (id === 'ready') later({ type: 'ready' });
   else if (id === 'parry' || id === 'accept') waiting() || later({ type: id });
@@ -294,7 +301,7 @@ function press(id) {
     if (!v.host) (send({ type: 'votekick', seat }), closePicker());
     else if (ui.sure) (send({ type: 'kick', seat }), closePicker(), (ui.sure = false));
     else ui.sure = true;
-    redraw();
+    st.own === 'watch' ? redraw() : emojis();
   }
 }
 function throwEmoji(i, abs) {
@@ -312,7 +319,7 @@ function tapSeat(i) {
   ui.sure = false;
   ui.picker = same || st.hit ? null : abs;
   sound(ui.picker == null ? 'lower' : 'raise', 0);
-  redraw();
+  emojis();
 }
 function tapEmoji(i) {
   if (cur.st.players[0].out) {
@@ -322,7 +329,7 @@ function tapEmoji(i) {
   if (ui.picker == null) return;
   throwEmoji(i, ui.picker);
   closePicker();
-  redraw();
+  emojis();
 }
 
 /* ---------------------------------------------------------------- fingers. A card stands up when it is pressed, so a drag carries it at once.
@@ -403,7 +410,7 @@ stage.addEventListener('pointerdown', (e) => {
   if (!card) return;
   const c = cardAt(card);
   if (!c) return;
-  if (closePicker()) redraw();
+  if (closePicker()) emojis();
   pressCard(c, e);
   if (hold) hold.pointer = e.pointerId;
 });
@@ -487,7 +494,7 @@ addEventListener('pointerup', (e) => {
   /* a tap on the pile throws what stands up, a tap anywhere else closes the emojis */
   const p = point(e),
     { pile } = act.x.g;
-  if (closePicker()) redraw();
+  if (closePicker()) emojis();
   else if (ui.sel.length && Math.hypot(p.x - pile.cx, p.y - pile.cy) < pile.w) doThrow();
 });
 addEventListener('pointercancel', (e) => {

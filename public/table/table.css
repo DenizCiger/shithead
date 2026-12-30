@@ -476,6 +476,72 @@ body {
 #app .pk {
   align-content: flex-start;
 }
+/* the emojis of a phone: a drawer from below. Nothing that flies over the table lies on it */
+#app .dr {
+  position: absolute;
+  inset: 0;
+  z-index: 400;
+  pointer-events: none;
+}
+#app .dr.bye * {
+  pointer-events: none;
+}
+#app .fr {
+  position: absolute;
+}
+#app .dw {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+#app .dw > .sl {
+  overflow: visible;
+}
+#app .dw > :not(.sl) {
+  position: relative;
+}
+#app .dh {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  align-self: stretch;
+  height: 46px;
+  padding: 0 60px 0 16px;
+}
+#app .dh b {
+  flex: 1;
+  white-space: nowrap;
+  font-weight: 800;
+}
+#app .dw > .ib {
+  position: absolute;
+  right: 6px;
+  top: 10px;
+}
+#app .dw.land {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 24px;
+  padding-left: 60px;
+}
+#app .dw.land .dh {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  align-self: center;
+  width: 230px;
+  height: auto;
+  padding: 0;
+}
+#app .dw.land .dh b {
+  flex: none;
+}
 #app .vt > * {
   position: absolute;
 }
@@ -809,9 +875,13 @@ body {
 #app .pk button {
   font-size: 34px;
 }
-#app .em button:hover,
 #app .em button[aria-pressed='true'] {
   background: #ffffff24;
+}
+@media (hover: hover) {
+  #app .em button:hover {
+    background: #ffffff24;
+  }
 }
 #app .em.chosen button:not([aria-pressed='true']) {
   opacity: 0.45;

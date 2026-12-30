@@ -2344,6 +2344,7 @@ export function motion({ root, air, picture, sound }) {
     const e = document.createElement('div');
     e.className = `tmp pic ${cls}`;
     e.innerHTML = html;
+    $('.dr', e)?.remove(); // the emojis lie above all of it, once
     e.style.zIndex = z;
     root.append(e);
     TL.tmp.push(e);
@@ -2602,6 +2603,26 @@ export function motion({ root, air, picture, sound }) {
       }
       X.st.log = st.log;
       X.st.unread = st.unread;
+    },
+    /** The emojis of a phone come and go over the table: whatever moves there goes on. */
+    drawer(st) {
+      const old = $('.dr:not(.bye)'),
+        d = document.createElement('div');
+      d.innerHTML = picture(st).html;
+      const now = $('.dr', d),
+        slide = (el, back) => {
+          const dw = $('.dw', el),
+            k = calm ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'translateY(104%)' }, { transform: 'none' }];
+          return dw.animate(back ? k.reverse() : k, { duration: calm ? 130 : 190, easing: back ? 'ease-in' : OUT, fill: back ? 'forwards' : 'none' });
+        };
+      X.st.picker = st.picker;
+      if (now) {
+        root.append(now);
+        old ? old.remove() : slide(now);
+      } else if (old) {
+        old.classList.add('bye');
+        slide(old, true).onfinish = () => old.remove();
+      }
     },
     /** An emoji flies from one head to another. It has its own layer, so nothing waits for it and nothing stops it. */
     lob(from, to, emoji) {
