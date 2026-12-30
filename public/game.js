@@ -1,60 +1,24 @@
-/* Shithead client: the game table. It takes the states from net.js, has the table drawn and played (table/), and turns taps, drags and keys into moves.
-   The menus are net.js, the look of everything on the table is table/. */
-import { EMOJI, voteCard } from './table/draw.js';
-import { STAGE, PORT_H, DESK_W } from './table/place.js';
+/* The round itself. It takes the states from app.js, has the table drawn and played (table/), and turns taps, drags and keys into moves.
+   The pages around the table are rooms.js, the look of everything on the table is table/. */
+import { EMOJI, voteCard, render, headAt } from './table/draw.js';
+import { DESK_W } from './table/place.js';
+import { SEAT } from './table/paper.js';
 import { memory, remember, read, happened } from './table/read.js';
-import { render, headAt } from './table/draw.js';
 import { motion } from './table/motion.js';
 import { talk } from './table/talk.js';
+import { size, onFit } from './stage.js';
+import { S, snd, newRound, onPrefs } from './prefs.js';
+import { send } from './net.js';
 
 const $ = (q) => document.querySelector(q);
-const table = $('#table'),
+const app = $('#app'),
   stage = $('#s'),
   air = $('#air'),
   oops = $('#oops');
+/* what app.js does for the table: open(name) a window or the rules, covered(): one is open, over(): the ending may come */
+let to = { open() {}, covered: () => false, over() {} };
+export const setup = (hooks) => (to = hooks);
 
-/* ---------------------------------------------------------------- settings and sound */
-const SOUNDS = ['arcade', 'lethal', 'off'];
-const S = { fx: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 2, sfx: 'lethal', vol: 0.7, speed: 1 };
-try {
-  const saved = JSON.parse(localStorage.getItem('shitheadSettings') || 'null') || {};
-  for (const k in S) if (typeof saved[k] === typeof S[k]) S[k] = saved[k];
-} catch {}
-S.fx = S.fx === 2 ? 2 : 1; // calm or full
-const save = () => {
-  try {
-    localStorage.setItem('shitheadSettings', JSON.stringify(S));
-  } catch {}
-};
-let ctx = null,
-  engine = null,
-  pack = null;
-const packs = {};
-function initAudio() {
-  if (ctx) return; // browsers only allow sound after a tap or a key
-  try {
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
-    engine = SlamSfx.makeEngine(ctx, ctx.destination);
-    engine.setVolume(S.vol);
-    engine.setIntensity(S.fx);
-    applySound();
-  } catch (e) {
-    console.error(e);
-  }
-}
-function applySound(preview) {
-  pack = engine && S.sfx !== 'off' ? (packs[S.sfx] ||= SlamSfx.buildPack(engine, S.sfx)) : null;
-  if (!pack) return;
-  pack.reset();
-  if (preview) (snd('hit', 2), setTimeout(() => snd('raise', 1), 250));
-}
-const snd = (name, ...args) => {
-  try {
-    pack?.[name](...args);
-  } catch (e) {
-    console.error(e);
-  }
-};
 /* the others sound from their seat, and a little quieter */
 const from = (seat) => (!seat || !act.x ? null : { pan: ((headAt(act.x, seat)[0] - act.x.g.pile.cx) / act.x.g.pile.cx) * 0.7, opp: true });
 const STING = { 2: 'two', 3: 'three', 7: 'seven', 11: 'jack' };
@@ -70,88 +34,21 @@ function sound(name, a, b) {
   else if (['whoosh', 'take', 'four', 'eight', 'draw'].includes(name)) snd(name, from(a));
   else snd(name);
 }
-function applyLook() {
-  act.set({ calm: S.fx === 1, rate: S.speed });
-  engine?.setIntensity(S.fx);
-}
-function syncSettings() {
-  document
-    .querySelectorAll('#settings .seg')
-    .forEach((seg) => seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', String(S[seg.dataset.k]) === b.dataset.v)));
-  $('#vol').value = Math.round(S.vol * 100);
-  $('#volv').textContent = Math.round(S.vol * 100) + '%';
-}
-const openSettings = () => {
-  initAudio();
-  syncSettings();
-  $('#settings').classList.add('open');
-};
-const closeSettings = () => $('#settings').classList.remove('open');
-const openRules = () => RulesUI.open(cur ? cur.v.rules : window.Net?.rules() || null);
-function buildSettings() {
-  const seg = (k, values, labels) =>
-    $(`#settings .seg[data-k="${k}"]`).replaceChildren(
-      ...values.map((v, i) => {
-        const b = document.createElement('button');
-        b.dataset.v = String(v);
-        b.textContent = labels[i];
-        return b;
-      }),
-    );
-  seg('fx', [1, 2], ['CALM', 'FULL']);
-  seg('speed', [1, 2, 4, 8], ['×1', '×2', '×4', '×8']);
-  seg('sfx', SOUNDS, ['ARCADE', 'LETHAL', 'OFF']);
-  $('#settings').addEventListener('click', (e) => {
-    const b = e.target.closest('.seg button');
-    if (!b) return void ((e.target.id === 'settings' || e.target.id === 'sclose') && closeSettings());
-    const { k } = b.parentNode.dataset,
-      { v } = b.dataset;
-    if (k === 'speed') ((S.speed = +v), send({ type: 'speed', v: S.speed }));
-    else if (k === 'fx') S.fx = +v;
-    else ((S.sfx = v), initAudio(), applySound(true));
-    applyLook();
-    save();
-    syncSettings();
-  });
-  $('#vol').addEventListener('input', (e) => {
-    S.vol = e.target.value / 100;
-    engine?.setVolume(S.vol);
-    save();
-    syncSettings();
-  });
-  $('#vol').addEventListener('change', () => {
-    initAudio();
-    snd('hit', 2);
-  });
-  $('#help').addEventListener('click', openRules);
-  $('#gear').addEventListener('click', () => ($('#settings').classList.contains('open') ? closeSettings() : openSettings()));
-  $('#rules').addEventListener('click', (e) => (e.target.id === 'rules' || e.target.id === 'rclose') && $('#rules').classList.remove('open'));
-}
+const look = () => act.set({ calm: S.calm });
 
-/* ---------------------------------------------------------------- the stage: the largest of the three pictures that fits */
-const send = (m) => window.Net?.send(m);
-let size = { vp: 'port', height: STAGE.port[1], k: 1, x: 0, y: 0 };
-function fit() {
-  const w = table.clientWidth || innerWidth,
-    h = table.clientHeight || innerHeight,
-    vp = w >= 900 && h >= 560 ? 'desk' : w > h ? 'land' : 'port',
-    [W, H0] = STAGE[vp];
-  let k = Math.min(w / W, h / H0),
-    H = H0;
-  if (vp === 'port') {
-    H = Math.max(PORT_H[0], Math.min(PORT_H[1], Math.floor(h / (w / W))));
-    k = Math.min(w / W, h / H);
-  }
-  const x = (w - W * k) / 2,
-    y = (h - H * k) / 2;
-  size = { vp, height: H, k, x, y };
-  for (const el of [stage, air]) Object.assign(el.style, { width: W + 'px', height: H + 'px', transform: `translate(${x}px,${y}px) scale(${k})` });
-  table.classList.remove('port', 'land', 'desk');
-  table.classList.add(vp);
-  chat.place(vp === 'desk', { left: x + DESK_W * k + 'px', top: 0, height: h / k + 'px', transform: `scale(${k})` });
-  act.set({ bleed: [Math.ceil(x / k), Math.ceil(y / k)] });
-  redraw();
+/* on a desk the chat is a fixed column beside the table. Around the table it only comes when it is called */
+function placeChat() {
+  const { vp, k, x } = size,
+    desk = { top: 0, height: innerHeight / k + 'px', transform: `scale(${k})` };
+  if (vp !== 'desk') chat.place(false);
+  else if (shown) chat.place(true, { ...desk, left: x + DESK_W * k + 'px' });
+  else chat.place(false, { ...desk, left: innerWidth - 400 * k + 'px' });
 }
+onFit(() => {
+  placeChat();
+  act.set({ bleed: [Math.ceil(size.x / size.k), Math.ceil(size.y / size.k)] });
+  redraw();
+});
 
 /* ---------------------------------------------------------------- what this screen knows */
 /* cur: the state on the table: { v: the server's view, st: what is drawn }. ui: what only I see */
@@ -160,14 +57,17 @@ let cur = null,
   shown = false,
   busy = 0,
   hold = null,
-  over = 0;
+  over = 0,
+  ended = false;
 const fresh = () => ({ sel: [], picked: null, picker: null, sure: false, throwing: null, voteEnds: 0 });
 let ui = { ...fresh(), offline: false };
 let said = []; // everything that was said, so far
 const act = motion({ root: stage, air, picture: (st) => render(st, size.vp, size.height), sound });
-const chat = talk({ el: $('#talk'), say: (text) => send({ type: 'chat', text }), act: (id) => press(id), changed: () => patch() });
-const SEATS = ['#da503c', '#5879ec', '#25c3be', '#fd7a0d', '#36cc6c', '#c39ef7'];
-const written = (m) => ({ ...m, color: SEATS[Math.max(0, m.seat) % 6], mine: !!cur && !cur.v.spectator && m.seat === cur.v.you });
+export const chat = talk({ el: $('#talk'), say: (text) => send({ type: 'chat', text }), act: (id) => press(id), changed: () => patch() });
+/** The newest n messages, without the moves. */
+export const lastSaid = (n) => said.filter((m) => !m.move).slice(-n);
+const written = (m) => ({ ...m, color: m.color == null ? null : SEAT[m.color], mine: !!me && m.id === me });
+let me = 0; // my id in the room
 
 const state = (v = cur.v) => read(v, mem, { ...ui, log: said.slice(-4), unread: chat.unread });
 /* draw again what is there: something of mine has changed, not the game */
@@ -180,14 +80,14 @@ function redraw(ev) {
   around();
 }
 function patch() {
-  if (!cur || !shown || !act.x) return;
-  act.patch({ ...cur.st, log: said.slice(-4), unread: chat.unread });
+  if (cur && shown && !ended && act.x) act.patch({ ...cur.st, log: said.slice(-4), unread: chat.unread });
+  else to.over(); // the pages show the last lines too
 }
 /* what belongs to the state but does not lie on the stage */
 function around() {
   const { st } = cur,
     p = st.prompt;
-  table.classList.toggle('choosing', !!st.victim);
+  app.classList.toggle('choosing', !!st.victim);
   chat.now(
     st.my || !!st.victim || st.hit,
     st.hit ? 'A Joker for you' : !p || (st.level === 'expert' && st.my) ? '' : p.pre + (p.big || '') + (p.post || ''),
@@ -203,7 +103,7 @@ function vote() {
 }
 setInterval(() => {
   if (!cur?.st.vote || !shown) return;
-  table.querySelectorAll('.vs').forEach((e) => (e.textContent = left() + ' s'));
+  app.querySelectorAll('.vs').forEach((e) => (e.textContent = left() + ' s'));
 }, 500);
 
 /* ---------------------------------------------------------------- the game moves on: one job per message, one after the other */
@@ -251,6 +151,7 @@ function next({ v, events, news, ends }, quietly) {
   if (first) ((mem = memory()), (ui = { ...ui, ...fresh() }));
   remember(mem, v, events);
   cur = { v, st: null };
+  act.set({ rate: v.settings.speed });
   if (ends) ui.voteEnds = ends;
   lines = news.map(written);
   said.push(...lines);
@@ -277,7 +178,8 @@ function next({ v, events, news, ends }, quietly) {
     if (i >= 0 && v.phase !== 'finished') ev = { e: 'leave', who: rel(i) };
     else if (v.phase === 'playing' && was.v.phase === 'playing' && was.st.turn !== st.turn) ev = { e: 'next' };
   }
-  if (ev?.e === 'deal') (($('#fit').style.display = 'none'), document.body.classList.remove('ended'), pack?.reset());
+  if (ev?.e === 'deal') newRound();
+  if (v.phase !== 'finished' && ended) ((ended = false), to.over());
   clearTimeout(over);
   let time = { free: 0, end: 0, land: 0 };
   if (!shown) return 0;
@@ -286,52 +188,18 @@ function next({ v, events, news, ends }, quietly) {
   around();
   if (time.land > 0) saying = setTimeout(speak, time.land);
   else speak();
-  if (v.phase === 'finished') over = setTimeout(ending, quietly || !ev ? 0 : Math.max(time.free, 900 / S.speed) + 700 / S.speed);
+  if (v.phase === 'finished') over = setTimeout(ending, quietly || !ev ? 0 : Math.max(time.free, 900 / v.settings.speed) + 700 / v.settings.speed);
   return time.free;
 }
 
-/* the ending keeps its old look until the other screens get theirs */
+/* the last card lies and everybody has seen it */
 function ending() {
-  if (!cur || cur.v.phase !== 'finished' || !shown) return;
-  const { v } = cur,
-    lost = !v.spectator && v.shithead === v.you,
-    places = $('#places'),
-    box = $('#fit');
-  if (document.body.classList.contains('ended')) return;
-  snd(lost ? 'lose' : 'win');
-  $('#over').style.setProperty('--oc', lost ? '#ff2e88' : '#ffe600');
-  $('#oh').textContent = lost ? 'SHITHEAD' : v.spectator ? 'GAME OVER' : 'SURVIVED';
-  $('#os').textContent = lost
-    ? 'LAST ONE HOLDING CARDS. THAT IS YOU.'
-    : v.shithead == null
-      ? ''
-      : v.players[v.shithead].name.toUpperCase() + ' IS THE SHITHEAD';
-  places.replaceChildren(
-    ...[...v.finished, v.shithead]
-      .filter((s) => s != null)
-      .map((s, i, all) => {
-        const d = document.createElement('div'),
-          b = document.createElement('b'),
-          last = i === all.length - 1 && s === v.shithead;
-        d.className = last ? 'sh' : '';
-        b.textContent = last ? '☠' : '#' + (i + 1);
-        d.append(b, !v.spectator && s === v.you ? 'YOU' : v.players[s].name.toUpperCase());
-        return d;
-      }),
-  );
+  if (!cur || cur.v.phase !== 'finished' || !shown || ended) return;
+  ended = true;
   chat.show(false);
-  document.body.classList.add('ended');
-  box.style.display = 'block';
-  host();
+  to.over();
 }
-function host() {
-  $('#again').textContent = cur.v.host ? 'REMATCH' : 'WAITING FOR HOST';
-  $('#again').disabled = !cur.v.host;
-  $('#tolobby').style.display = cur.v.host ? '' : 'none';
-}
-const scaleOver = () => ($('#fit').style.transform = `translate(-50%,-50%) scale(${Math.min(innerWidth / 1280, innerHeight / 720)})`);
-$('#again').addEventListener('click', () => cur?.v.host && send({ type: 'start' }));
-$('#tolobby').addEventListener('click', () => cur?.v.host && send({ type: 'lobby' }));
+export const isOver = () => ended;
 
 /* ---------------------------------------------------------------- moves */
 const later = (m) => {
@@ -412,20 +280,19 @@ const closePicker = () => {
 };
 /** A button on the table or in the chat. */
 function press(id) {
+  if (id === 'chat') return chat.show(true);
+  if (id === 'help' || id === 'settings' || id === 'leave') return to.open(id);
+  if (!cur || ended) return;
   const { v, st } = cur,
-    to = st.own === 'watch' ? v.you : ui.picker;
-  if (id === 'help') openRules();
-  else if (id === 'settings') openSettings();
-  else if (id === 'chat') chat.show(true);
-  else if (id === 'leave') window.Net.leave();
-  else if (id === 'throw') doThrow();
+    seat = st.own === 'watch' ? v.you : ui.picker;
+  if (id === 'throw') doThrow();
   else if (id === 'eat') doEat();
   else if (id === 'ready') later({ type: 'ready' });
   else if (id === 'parry' || id === 'accept') waiting() || later({ type: id });
   else if (id === 'yes' || id === 'no') send({ type: 'vote', yes: id === 'yes' });
-  else if (id === 'out' && to != null) {
-    if (!v.host) (send({ type: 'votekick', seat: to }), closePicker());
-    else if (ui.sure) (send({ type: 'kick', seat: to }), closePicker(), (ui.sure = false));
+  else if (id === 'out' && seat != null) {
+    if (!v.host) (send({ type: 'votekick', seat }), closePicker());
+    else if (ui.sure) (send({ type: 'kick', seat }), closePicker(), (ui.sure = false));
     else ui.sure = true;
     redraw();
   }
@@ -657,26 +524,11 @@ stage.addEventListener('pointerover', (e) => {
 });
 
 /* ---------------------------------------------------------------- keys */
-const somethingOpen = () => $('#settings').classList.contains('open') || $('#rules').classList.contains('open') || !!$('#modal').firstChild;
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
-    if ($('#rules').classList.contains('open')) return $('#rules').classList.remove('open');
-    if ($('#settings').classList.contains('open')) return closeSettings();
-  }
-  if (
-    !cur ||
-    !shown ||
-    document.body.classList.contains('ended') ||
-    somethingOpen() ||
-    /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName) ||
-    e.ctrlKey ||
-    e.metaKey ||
-    e.altKey
-  )
-    return;
+  if (!cur || !shown || ended || to.covered() || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
   const { st, v } = cur,
     on = document.activeElement,
-    focused = on?.matches?.('button:focus-visible') && table.contains(on);
+    focused = on?.matches?.('button:focus-visible') && app.contains(on);
   if (e.key === 'Escape') {
     if (chat.open) return chat.show(false);
     if (closePicker()) return redraw();
@@ -717,10 +569,10 @@ addEventListener('keydown', (e) => {
   }
 });
 
-/* ---------------------------------------------------------------- for net.js */
+/* ---------------------------------------------------------------- for app.js */
 let pushed = '';
-window.Game = {
-  /** A state from the server. net.js also calls it when only a menu has changed. */
+export const game = {
+  /** A state from the server. */
   push(v, events) {
     const news = v.lines || [],
       { events: _, lines: __, ...rest } = v,
@@ -728,8 +580,6 @@ window.Game = {
     if (!events.length && !news.length && key === pushed) return;
     pushed = key;
     jobs.push({ v, events, news, ends: v.vote ? Date.now() + v.vote.endsIn : 0 });
-    if (!cur && S.speed !== 1 && v.host) send({ type: 'speed', v: S.speed });
-    if (document.body.classList.contains('ended') && v.phase === 'finished') setTimeout(() => cur && host());
     pump();
   },
   /** The server said no. */
@@ -741,6 +591,10 @@ window.Game = {
       refuse(msg);
       redraw();
     }
+  },
+  /** Who I am in this room, to tell my own lines from the others. */
+  iAm(id) {
+    me = id;
   },
   said(m) {
     if (m.move) return;
@@ -755,7 +609,7 @@ window.Game = {
     patch();
   },
   react(m) {
-    if (!cur || !shown || document.hidden || !m?.from) return;
+    if (!cur || !shown || ended || document.hidden || !m?.from) return;
     const n = cur.v.players.length,
       rel = (i) => (i - cur.v.you + n) % n;
     if (m.from.seat >= 0 && m.from.seat < n) act.lob(rel(m.from.seat), m.to ? rel(m.to.seat) : rel(m.from.seat), m.emoji);
@@ -779,39 +633,24 @@ window.Game = {
     pushed = '';
     mem = memory();
     ui = { ...fresh(), offline: ui.offline };
-    $('#fit').style.display = 'none';
-    document.body.classList.remove('ended');
+    ended = false;
   },
-  view: () => cur?.v || null,
   show(on) {
     if (on === shown) return;
     shown = on;
-    table.classList.toggle('on', on);
-    if (on) fit();
-    else chat.show(false);
+    stage.hidden = air.hidden = !on;
+    chat.show(false);
+    placeChat();
   },
 };
 
-addEventListener('resize', () => {
-  scaleOver();
-  if (shown) fit();
-});
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) redraw();
 });
-document.addEventListener('click', (e) => e.target.closest?.('button') && !table.contains(e.target) && snd('button'));
-/* phones let sound begin only when the finger leaves, and stop it when the page was away */
-const wake = () => {
-  initAudio();
-  if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
-};
-for (const t of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(t, wake, { capture: true, passive: true });
 /* names are measured to fit, so measure again once the letters are here */
 document.fonts?.load('800 20px "Barlow Condensed"').then(
   () => redraw(),
   () => {},
 );
-buildSettings();
-syncSettings();
-applyLook();
-scaleOver();
+onPrefs(look);
+look();

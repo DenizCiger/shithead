@@ -91,7 +91,7 @@ export function read(v, mem, ui) {
         seat: rel(p.seat),
         abs: p.seat,
         name: p.name,
-        color: SEAT[p.seat % 6],
+        color: SEAT[s.color],
         bot: !!s.bot,
         off: !s.connected && !s.bot,
         away: !!s.kickable,

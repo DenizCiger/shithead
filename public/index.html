@@ -2,43 +2,25 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
+<meta name="theme-color" content="#1d5659">
 <title>Shithead 💩</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&display=swap">
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="lobby.css">
 <link rel="stylesheet" href="table/table.css">
+<link rel="stylesheet" href="rooms/rooms.css">
 </head>
 <body>
-
-<div id="table"><div id="s"></div><div id="air" aria-hidden="true"></div><section id="talk" aria-label="Chat"></section><div id="oops" role="status" aria-live="polite"></div></div>
-<div id="fit">
- <div id="over"><div class="slab"></div><h1 id="oh"></h1><h2 id="os"></h2><div id="places"></div><button class="btn" id="again">REMATCH</button><button class="btn" id="tolobby">BACK TO LOBBY</button></div>
-</div>
-
-<div id="screen"></div>
-<button id="help" title="How to play" aria-label="How to play">?</button>
-<button id="gear" title="Settings" aria-label="Settings">&#9881;</button>
-<div id="settings"><div class="sbox">
-  <h2>SETTINGS</h2>
-  <div class="srow"><label>ANIMATIONS</label><div class="seg" data-k="fx"></div></div>
-  <div class="srow"><label>GAME SPEED (ALSO SPEEDS UP BOTS WHEN YOU HOST)</label><div class="seg" data-k="speed"></div></div>
-  <div class="srow"><label>SOUND</label><div class="seg" data-k="sfx"></div></div>
-  <div class="srow"><label>VOLUME</label><input type="range" id="vol" min="0" max="100"><span id="volv"></span></div>
-  <div class="srow"><button class="bigbtn" id="sclose">CLOSE</button> <button class="bigbtn sec" id="sleave">LEAVE ROOM</button></div>
-</div></div>
-<div id="chat"><div id="chatfeed"></div><div id="chatlog"></div><input id="chatin" maxlength="200" placeholder="Chat (T) · scroll for history" autocomplete="off" aria-label="Chat message"></div>
-<div id="rules"><div class="sbox"></div></div>
-<div id="modal"></div>
-<div id="vote" role="status" aria-live="polite"></div>
-<div id="toast"></div>
-<div id="conn">RECONNECTING…</div>
-<script defer src="sfx.js"></script>
-<script defer src="rules.js"></script>
-<script defer src="chat.js"></script>
-<script type="module" src="game.js"></script>
-<script defer src="net.js"></script>
+<main id="app">
+  <div id="s" class="stage" hidden></div>
+  <div id="air" class="stage" aria-hidden="true" hidden></div>
+  <div id="page" class="stage"></div>
+  <section id="talk" aria-label="Chat"></section>
+  <div id="win" class="stage"></div>
+  <div id="oops" role="status" aria-live="polite"></div>
+</main>
+<script src="sfx.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

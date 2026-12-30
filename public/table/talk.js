@@ -1,5 +1,5 @@
 /* The chat: one stream of messages and moves. On a desk it is the fixed column right of the table, on a phone it takes the whole screen.
-   It is never drawn anew with the table, so what somebody is typing stays, and it never moves anything else.
+   Around the table it is closed until somebody opens it. It is never drawn anew with the table, so what somebody is typing stays, and it never moves anything else.
    Names and messages are typed by players: entry() escapes them. */
 import { G, slab, icb, btn } from './paper.js';
 import { entry } from './draw.js';
@@ -13,6 +13,7 @@ const filter = [
 /** say(text): somebody wrote something, act(what): a button in here was pressed, changed(): the lines on the table have to be read again */
 export function talk({ el, say, act, changed }) {
   let side = false,
+    phone = true,
     only = false,
     open = false,
     unread = 0,
@@ -44,7 +45,7 @@ export function talk({ el, say, act, changed }) {
   };
   /* the keyboard of a phone takes its place from below: the chat fills what is left */
   const room = () => {
-    if (side || !open) return;
+    if (!phone || !open) return;
     const v = window.visualViewport;
     el.style.top = (v ? v.offsetTop : 0) + 'px';
     el.style.height = (v ? v.height : innerHeight) + 'px';
@@ -128,11 +129,13 @@ export function talk({ el, say, act, changed }) {
       voteHtml = html;
       vote.innerHTML = html && slab(276, 128, 'var(--flo)', { s: 1 }) + html;
     },
+    /** isSide: always there, as a column. style: where the column lies. Without one it takes the whole screen of a phone. */
     place(isSide, style) {
       const was = side;
       side = isSide;
+      phone = !style;
       if (side) open = false;
-      Object.assign(el.style, side ? style : { left: '', top: '', height: '', transform: '' });
+      Object.assign(el.style, { left: '', top: '', height: '', transform: '' }, style);
       look();
       room();
       if (was !== side) down();

@@ -1,6 +1,14 @@
-/* The table: everything you see during a round. Drawn by table/draw.js and table/talk.js, all in stage pixels.
+/* The colours and letters of the whole game, and everything on the table during a round. Drawn by table/draw.js and table/talk.js, all in stage pixels.
+   The pages around the table add rooms/rooms.css.
    Colours: yellow = act, pink = a Joker's pile. Whatever opens on top is the table's own dark. */
-#table {
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #1d5659;
+}
+#app {
   --w: #fbfaf5;
   --k: #171513;
   --ink: #0f0e0c;
@@ -12,11 +20,11 @@
   --dk: #0e3538;
   --g: #e2eae6;
   --font: 'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', sans-serif;
-  display: none;
   position: fixed;
   inset: 0;
-  z-index: 10;
   overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
   touch-action: manipulation;
   overscroll-behavior: none;
   background: var(--flo);
@@ -25,22 +33,20 @@
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
-#table.on {
-  display: block;
-}
-#table * {
+#app * {
   box-sizing: border-box;
 }
-#table .o,
-#s,
-#air {
+#app .o,
+.stage {
   position: absolute;
 }
-#s,
-#air {
+.stage {
   left: 0;
   top: 0;
   transform-origin: 0 0;
+}
+[hidden] {
+  display: none !important;
 }
 #air {
   pointer-events: none;
@@ -52,54 +58,54 @@
 #s [data-blind] {
   touch-action: none;
 }
-#table [data-seat] {
+#app [data-seat] {
   cursor: pointer;
   outline-offset: 2px;
 }
-#table p,
-#table ol {
+#app p,
+#app ol {
   margin: 0;
   padding: 0;
 }
-#table .gh,
-#table .shout,
-#table .me,
-#table .ov {
+#app .gh,
+#app .shout,
+#app .me,
+#app .ov {
   position: absolute;
 }
-#table .on-top {
+#app .on-top {
   position: absolute;
   inset: 0;
   z-index: 100;
   pointer-events: none;
 }
-#table .num {
+#app .num {
   position: absolute;
 }
-#table .shout {
+#app .shout {
   inset: 0;
 }
-#table .card {
+#app .card {
   pointer-events: none;
 }
-#table button.card {
+#app button.card {
   pointer-events: auto;
 }
-#table.no-hand button.card {
+#app.no-hand button.card {
   cursor: default;
 }
-#table .card.drag {
+#app .card.drag {
   z-index: 95 !important;
   cursor: grabbing;
 }
-#table.choosing [data-seat] {
+#app.choosing [data-seat] {
   cursor: crosshair;
 }
-#table :focus-visible {
+#app :focus-visible {
   outline: 3px solid var(--w);
   outline-offset: 2px;
 }
-#table .em button,
+#app .em button,
 #air span {
   font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
   font-weight: 400;
@@ -113,46 +119,46 @@
 }
 
 /* people, cards, words and buttons */
-#table .pl,
-#table .pr,
-#table .bt,
-#table .gh span {
+#app .pl,
+#app .pr,
+#app .bt,
+#app .gh span {
   position: absolute;
   inset: 0;
 }
-#table .fan b,
-#table .ib {
+#app .fan b,
+#app .ib {
   display: grid;
   place-items: center;
 }
-#table .pr,
-#table .also,
-#table .pr strong,
-#table .me,
-#table .bt,
-#table .gh span,
-#table .shout,
-#table .shout div {
+#app .pr,
+#app .also,
+#app .pr strong,
+#app .me,
+#app .bt,
+#app .gh span,
+#app .shout,
+#app .shout div {
   display: flex;
   align-items: center;
 }
-#table svg {
+#app svg {
   display: block;
   overflow: visible;
 }
-#table path {
+#app path {
   fill-rule: evenodd;
 }
-#table .cf,
-#table .sl {
+#app .cf,
+#app .sl {
   position: absolute;
   left: 0;
   top: 0;
 }
-#table .wd {
+#app .wd {
   flex: none;
 }
-#table button {
+#app button {
   font: inherit;
   color: inherit;
   background: none;
@@ -160,76 +166,76 @@
   padding: 0;
   cursor: pointer;
 }
-#table svg.sk {
+#app svg.sk {
   overflow: hidden;
 }
-#table .top.card {
+#app .top.card {
   filter: drop-shadow(0 4px 5px #0f0e0c73);
 }
-#table .card.up {
+#app .card.up {
   filter: drop-shadow(0 6px 6px #0f0e0c66);
 }
-#table .tg {
+#app .tg {
   flex: none;
   padding: 3px 7px 4px;
   font: 800 16px/1 var(--font);
   clip-path: polygon(0 2px, 60% 0, 100% 1px, 99% 100%, 45% 98%, 1px 100%);
   white-space: nowrap;
 }
-#table .top.card .tg {
+#app .top.card .tg {
   position: absolute;
   left: 6px;
   top: -15px;
 }
-#table .pl {
+#app .pl {
   display: flex;
 }
-#table .hd {
+#app .hd {
   flex: none;
 }
-#table .nm {
+#app .nm {
   font-weight: 800;
   white-space: nowrap;
 }
-#table .fan {
+#app .fan {
   position: relative;
   display: block;
   flex: none;
 }
-#table .fan > * {
+#app .fan > * {
   position: absolute;
   top: 0;
 }
-#table .mini {
+#app .mini {
   display: flex;
   gap: 3px;
 }
-#table .mini i {
+#app .mini i {
   position: relative;
   display: block;
 }
-#table .mini u {
+#app .mini u {
   position: absolute;
   left: 2px;
   top: 3px;
   width: 100%;
   height: 100%;
 }
-#table .pl.port {
+#app .pl.port {
   flex-direction: column;
   padding: 2px 4px 4px 6px;
 }
-#table .port .r1 {
+#app .port .r1 {
   height: 52px;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 2px;
 }
-#table .pl.port.nar {
+#app .pl.port.nar {
   padding: 2px 2px 4px 3px;
 }
-#table .pl.land {
+#app .pl.land {
   padding: 3px 4px;
   display: grid;
   grid-template-columns: 36px 1fr auto;
@@ -237,47 +243,47 @@
   column-gap: 4px;
   align-items: center;
 }
-#table .pl.land .hd {
+#app .pl.land .hd {
   grid-row: 1/3;
   align-self: end;
   margin-bottom: 6px;
   margin-left: -4px;
 }
-#table .pl.land .mini {
+#app .pl.land .mini {
   grid-column: 2/4;
 }
-#table .pl.land.nar {
+#app .pl.land.nar {
   column-gap: 2px;
   padding: 3px 2px;
 }
-#table .pl.desk {
+#app .pl.desk {
   align-items: center;
   gap: 10px;
   padding: 0 8px;
 }
-#table .pl.desk .hd {
+#app .pl.desk .hd {
   align-self: flex-end;
 }
-#table .gone .hd {
+#app .gone .hd {
   opacity: 0.6;
 }
-#table .me {
+#app .me {
   gap: 7px;
   font-size: 18px;
 }
-#table.desk .me {
+#app.desk .me {
   font-size: 24px;
   gap: 10px;
 }
-#table .gh span,
-#table .bt {
+#app .gh span,
+#app .bt {
   flex-wrap: wrap;
   align-content: center;
   justify-content: center;
   gap: 4px 8px;
   font: 800 26px/1 var(--font);
 }
-#table .tip {
+#app .tip {
   position: absolute;
   margin: 0;
   display: flex;
@@ -288,104 +294,104 @@
   font: 600 16px/1.2 var(--font);
   color: var(--g);
 }
-#table .pr {
+#app .pr {
   justify-content: space-between;
 }
-#table .pr em {
+#app .pr em {
   display: block;
   font: 600 16px/1 var(--font);
   white-space: nowrap;
 }
-#table .pr strong {
+#app .pr strong {
   gap: 7px;
   font: 800 30px/1 var(--font);
   white-space: pre;
 }
-#table .pr.you > div:first-child {
+#app .pr.you > div:first-child {
   color: var(--k);
   padding: 0 0 0 16px;
 }
-#table .pr.wt strong {
+#app .pr.wt strong {
   font-size: 22px;
   gap: 5px;
 }
-#table .pr.wt {
+#app .pr.wt {
   padding: 0 0 0 4px;
 }
-#table .pr.own {
+#app .pr.own {
   color: var(--k);
 }
-#table.port .pr.own strong {
+#app.port .pr.own strong {
   font-size: 36px;
 }
-#table .also {
+#app .also {
   gap: 5px;
 }
-#table .also i {
+#app .also i {
   position: relative;
   display: block;
 }
-#table .wt .also {
+#app .wt .also {
   opacity: 0.8;
 }
-#table:not(.port) .pr.you > div:first-child {
+#app:not(.port) .pr.you > div:first-child {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-#table:not(.port) .pr.you strong {
+#app:not(.port) .pr.you strong {
   font-size: 25px;
 }
-#table .shout {
+#app .shout {
   color: var(--k);
   flex-direction: column;
   justify-content: center;
   gap: 6px;
   font: 800 26px/1 var(--font);
 }
-#table small {
+#app small {
   font: 600 16px/1 var(--font);
 }
-#table .gh small,
-#table .bt small {
+#app .gh small,
+#app .bt small {
   flex-basis: 100%;
   text-align: center;
 }
-#table .shout div {
+#app .shout div {
   gap: 9px;
 }
-#table:not(.port) .shout {
+#app:not(.port) .shout {
   flex-direction: row;
   gap: 12px;
 }
-#table.land .shout {
+#app.land .shout {
   font-size: 22px;
 }
-#table .lg b {
+#app .lg b {
   font-weight: 800;
 }
-#table .lg .ms {
+#app .lg .ms {
   color: var(--w);
 }
-#table .bt.go {
+#app .bt.go {
   color: var(--k);
   font-size: 32px;
 }
-#table .bt.hot {
+#app .bt.hot {
   color: var(--p);
   font-size: 30px;
 }
-#table .ib {
+#app .ib {
   position: relative;
   flex: none;
   width: 48px;
   height: 48px;
   color: var(--g);
 }
-#table .ib:hover {
+#app .ib:hover {
   color: var(--w);
 }
-#table .ib em {
+#app .ib em {
   position: absolute;
   right: 2px;
   top: 3px;
@@ -399,23 +405,23 @@
   text-align: center;
   clip-path: polygon(0 1px, 100% 0, 96% 100%, 4px 96%);
 }
-#table .tp {
+#app .tp {
   display: flex;
   justify-content: flex-end;
 }
-#table.land .tp {
+#app.land .tp {
   flex-direction: column;
 }
-#table .em {
+#app .em {
   display: flex;
   flex-wrap: wrap;
 }
-#table .bx {
+#app .bx {
   position: relative;
   display: block;
   flex: none;
 }
-#table .bx > span {
+#app .bx > span {
   position: absolute;
   inset: 0;
   display: flex;
@@ -424,94 +430,94 @@
   gap: 4px 10px;
   font: 600 20px/1 var(--font);
 }
-#table .ov {
+#app .ov {
   pointer-events: auto;
 }
-#table .ov > :not(.sl) {
+#app .ov > :not(.sl) {
   position: absolute;
 }
-#table .pk {
+#app .pk {
   align-content: flex-start;
 }
-#table .vt > * {
+#app .vt > * {
   position: absolute;
 }
-#table .vt p b {
+#app .vt p b {
   font-weight: 800;
   line-height: 1.1;
   color: var(--w);
 }
-#table .vt > div {
+#app .vt > div {
   display: flex;
   gap: 8px;
   right: 8px;
   top: 8px;
 }
-#table:not(.port) .vt p {
+#app:not(.port) .vt p {
   left: 12px;
   top: 12px;
   font-size: 17px;
 }
-#table:not(.port) .vt > div {
+#app:not(.port) .vt > div {
   top: auto;
   right: 12px;
   bottom: 12px;
 }
-#table .ct .hr {
+#app .ct .hr {
   flex: none;
   display: flex;
   align-items: center;
   gap: 6px;
   min-height: 48px;
 }
-#table .side .hr {
+#app .side .hr {
   gap: 2px;
 }
-#table .side .ib {
+#app .side .ib {
   width: 44px;
 }
-#table .side .ib:last-child {
+#app .side .ib:last-child {
   margin-right: -8px;
 }
-#table .side .sh {
+#app .side .sh {
   margin-right: auto;
   flex-shrink: 1;
   min-width: 0;
   overflow: hidden;
 }
-#table .full .ib {
+#app .full .ib {
   margin: 0 -8px 0 auto;
 }
-#table .sh {
+#app .sh {
   display: flex;
   flex: none;
   gap: 5px;
 }
-#table .sh button {
+#app .sh button {
   position: relative;
   flex: none;
   height: 44px;
   font: 600 17px/1 var(--font);
   color: var(--g);
 }
-#table .sh .sl {
+#app .sh .sl {
   top: 6px;
 }
-#table .sh span {
+#app .sh span {
   position: relative;
 }
-#table .sh button[aria-pressed='true'] {
+#app .sh button[aria-pressed='true'] {
   color: var(--k);
   font-weight: 800;
 }
-#table .sh button[aria-pressed='true'] path {
+#app .sh button[aria-pressed='true'] path {
   fill: var(--w);
   stroke: var(--w);
 }
-#table .nw {
+#app .nw {
   font: 800 22px/1 var(--font);
 }
-#table .ur {
+#app .ur {
   flex: 1;
   height: 52px;
   margin: 0 0 0 -12px;
@@ -524,11 +530,11 @@
   font: 800 24px/1 var(--font);
   clip-path: polygon(0 0, 100% 0, 98.5% 96%, 50% 100%, 0 97%);
 }
-#table .ur span {
+#app .ur span {
   font-weight: 600;
   font-size: 20px;
 }
-#table .ct ol {
+#app .ct ol {
   flex: 1;
   min-height: 0;
   margin: 6px 0 10px;
@@ -541,39 +547,39 @@
   -webkit-mask: linear-gradient(#0000, #000 22px);
   mask: linear-gradient(#0000, #000 22px);
 }
-#table .ct li {
+#app .ct li {
   flex: none;
 }
-#table .ct ol::before {
+#app .ct ol::before {
   content: '';
   flex: 1 0 0;
 }
-#table .ct .mv {
+#app .ct .mv {
   padding: 2px 10px;
   font: 600 16px/20px var(--font);
   color: var(--g);
 }
-#table .ct .ms {
+#app .ct .ms {
   margin: 5px 0;
   padding: 6px 10px 8px;
   background: var(--flo);
   font: 600 20px/1.2 var(--font);
   clip-path: polygon(0 2px, 60% 0, 100% 1px, 99.5% 100%, 45% calc(100% - 2px), 2px 100%);
 }
-#table .ms b {
+#app .ms b {
   font-weight: 800;
   margin-right: 3px;
 }
-#table .only .mv {
+#app .only .mv {
   display: none;
 }
-#table .sy {
+#app .sy {
   flex: none;
   display: flex;
   gap: 8px;
   align-items: center;
 }
-#table .sy input {
+#app .sy input {
   flex: 1;
   min-width: 0;
   height: 52px;
@@ -585,169 +591,169 @@
   color: var(--w);
   font: 600 20px var(--font);
 }
-#table .sy input:focus {
+#app .sy input:focus {
   box-shadow: inset 0 -3px var(--y);
 }
-#table .sy input::placeholder {
+#app .sy input::placeholder {
   color: var(--g);
   opacity: 1;
 }
-#table .off {
+#app .off {
   position: absolute;
   inset: 0;
   background: var(--flo);
   opacity: 0.68;
 }
-#table .of b {
+#app .of b {
   inset: 0;
   display: grid;
   place-items: center;
   font: 800 24px/1 var(--font);
 }
-#table.desk .of b {
+#app.desk .of b {
   font-size: 30px;
 }
-#table .lb {
+#app .lb {
   text-wrap: balance;
   font: 800 18px/22px var(--font);
   color: var(--g);
 }
-#table .lb.big {
+#app .lb.big {
   font-size: 25px;
   line-height: 29px;
   color: var(--w);
 }
-#table .lb.hot {
+#app .lb.hot {
   color: var(--w);
   font-size: 20px;
 }
-#table.land .lb.hot {
+#app.land .lb.hot {
   line-height: 22px;
 }
-#table.desk .lb {
+#app.desk .lb {
   font-size: 24px;
   line-height: 28px;
   text-align: right;
 }
-#table.desk .lb.big {
+#app.desk .lb.big {
   font-size: 24px;
   text-align: center;
 }
-#table .lb.tp2 {
+#app .lb.tp2 {
   display: flex;
   align-items: center;
   text-align: left;
   font: 600 17px/1.2 var(--font);
 }
-#table.desk .lb.tp2 {
+#app.desk .lb.tp2 {
   font-size: 21px;
 }
-#table .pl .tg {
+#app .pl .tg {
   z-index: 45;
   font-size: 14px;
   padding: 2px 6px 3px;
 }
-#table .pl.desk .tg {
+#app .pl.desk .tg {
   font-size: 17px;
 }
-#table .pl.port .tg {
+#app .pl.port .tg {
   position: absolute;
   left: 4px;
   top: 108px;
 }
-#table .pl.land .tg {
+#app .pl.land .tg {
   position: absolute;
   left: 2px;
   top: 66px;
 }
-#table .pl.nar .tg {
+#app .pl.nar .tg {
   font-size: 13px;
   padding: 2px 5px 3px;
 }
-#table .pl.port.nar .tg {
+#app .pl.port.nar .tg {
   left: 2px;
   top: 101px;
 }
-#table .pl.ou.port .tg {
+#app .pl.ou.port .tg {
   top: 76px;
 }
-#table .pl.ou.land .tg {
+#app .pl.ou.land .tg {
   left: 38px;
   right: auto;
   top: 38px;
 }
-#table .me .tg {
+#app .me .tg {
   font-size: 16px;
 }
-#table.land .me .tg {
+#app.land .me .tg {
   position: relative;
   top: -13px;
 }
-#table .bh b {
+#app .bh b {
   display: block;
   font: 800 32px/1.1 var(--font);
 }
-#table .pn {
+#app .pn {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
 }
-#table .pn path {
+#app .pn path {
   stroke: var(--k);
   stroke-width: 7px;
   stroke-linejoin: round;
   paint-order: stroke;
 }
-#table .nar .pn {
+#app .nar .pn {
   top: calc(100% + 3px);
 }
-#table .pl.land .pn {
+#app .pl.land .pn {
   top: calc(100% + 4px);
   right: 4px;
 }
-#table .pl.desk .pn {
+#app .pl.desk .pn {
   top: 78px;
   left: 188px;
 }
-#table .fb {
+#app .fb {
   font: 800 80px/1 var(--font);
   text-transform: uppercase;
 }
 
 /* names get a smaller size in draw.js before they run over their neighbour */
-#table .nm {
+#app .nm {
   flex: none;
   line-height: 19px;
 }
-#table .card.faint {
+#app .card.faint {
   opacity: 0.5;
 }
-#table .pl.land .nm,
-#table .pl.desk .nm,
-#table .me .nm {
+#app .pl.land .nm,
+#app .pl.desk .nm,
+#app .me .nm {
   line-height: 1.15;
 }
-#table .mini u.sole {
+#app .mini u.sole {
   left: 0;
   top: 0;
 }
-#table .fan.none b {
+#app .fan.none b {
   border: 1.5px dashed currentColor;
   opacity: 0.5;
 }
-#table .gh {
+#app .gh {
   pointer-events: none;
 }
-#table .gh span {
+#app .gh span {
   color: var(--g);
 }
-#table .lg {
+#app .lg {
   display: block;
   width: 100%;
   height: 100%;
   text-align: left;
 }
-#table .lg span {
+#app .lg span {
   display: block;
   height: 22px;
   font: 600 16px/20px var(--font);
@@ -756,47 +762,47 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#table .em button {
+#app .em button {
   display: grid;
   place-items: center;
   font-size: 46px;
   line-height: 1;
   border-radius: 6px;
 }
-#table .pk button {
+#app .pk button {
   font-size: 34px;
 }
-#table .em button:hover,
-#table .em button[aria-pressed='true'] {
+#app .em button:hover,
+#app .em button[aria-pressed='true'] {
   background: #ffffff24;
 }
-#table .em.chosen button:not([aria-pressed='true']) {
+#app .em.chosen button:not([aria-pressed='true']) {
   opacity: 0.45;
 }
-#table .em .bx {
+#app .em .bx {
   margin: 1px;
   font-family: var(--font);
   font-size: 19px;
 }
-#table .em .bx:hover {
+#app .em .bx:hover {
   background: none;
 }
-#table .em .bx > span {
+#app .em .bx > span {
   font-size: 19px;
 }
-#table .bx > span > small {
+#app .bx > span > small {
   font-weight: 600;
 }
 
 /* a vote */
-#table .vt p {
+#app .vt p {
   left: 14px;
   top: 8px;
   white-space: nowrap;
   font: 600 16px/1.3 var(--font);
   color: var(--g);
 }
-#table .vt .vs {
+#app .vt .vs {
   margin-left: 10px;
 }
 
@@ -863,19 +869,19 @@
 #talk .vt:empty {
   display: none;
 }
-#table.port #talk .hr {
+#app.port #talk .hr {
   flex-wrap: wrap;
 }
-#table.port #talk .sh {
+#app.port #talk .sh {
   order: 3;
   width: 100%;
 }
-#table.land #talk .nw {
+#app.land #talk .nw {
   margin-right: auto;
 }
 
 /* out of the round: my emojis instead of my hand */
-#table .bn {
+#app .bn {
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -883,40 +889,40 @@
   justify-content: center;
   gap: 8px;
 }
-#table .bn .bh {
+#app .bn .bh {
   align-self: stretch;
   padding: 0 16px;
   font-size: 20px;
 }
-#table .bh b {
+#app .bh b {
   display: block;
   font: 800 32px/1.1 var(--font);
 }
-#table .bn:not(.port) {
+#app .bn:not(.port) {
   display: grid;
   grid-template-columns: auto auto;
   justify-content: center;
   align-content: center;
   gap: 10px 34px;
 }
-#table .bn:not(.port) .bh {
+#app .bn:not(.port) .bh {
   padding: 0;
   align-self: end;
 }
-#table .bn:not(.port) .em {
+#app .bn:not(.port) .em {
   grid-column: 2;
   grid-row: 1/3;
 }
-#table .bn:not(.port) small {
+#app .bn:not(.port) small {
   align-self: start;
 }
-#table .bn.desk .bh {
+#app .bn.desk .bh {
   font-size: 24px;
 }
-#table .bn.desk .bh b {
+#app .bn.desk .bh b {
   font-size: 40px;
 }
-#table .bn.desk small {
+#app .bn.desk small {
   font-size: 18px;
 }
 
@@ -926,7 +932,7 @@
   left: 50%;
   bottom: 18%;
   translate: -50% 0;
-  z-index: 30;
+  z-index: 50;
   padding: 8px 16px 10px;
   max-width: 90%;
   background: var(--w);
@@ -948,34 +954,34 @@
 }
 
 /* while something moves */
-#table .tmp {
+#app .tmp {
   pointer-events: none;
 }
-#table .fire {
+#app .fire {
   overflow: visible;
 }
-#table .sil.blk path {
+#app .sil.blk path {
   fill: #171513 !important;
   stroke: #171513 !important;
   fill-opacity: 1;
 }
-#table .sil.yel path {
+#app .sil.yel path {
   fill: #ffd20c !important;
   stroke: #ffd20c !important;
 }
-#table .sil .tg {
+#app .sil .tg {
   display: none;
 }
 /* Calm: a picture that only shows cards, over one that fades */
-#table .cards,
-#table .cards * {
+#app .cards,
+#app .cards * {
   visibility: hidden;
 }
-#table .cards :is(.card, .fan, .mini, .pile-under, .pile-over, .log, .me .hd),
-#table .cards :is(.card, .fan, .mini, .pile-under, .pile-over, .log, .me .hd) * {
+#app .cards :is(.card, .fan, .mini, .pile-under, .pile-over, .log, .me .hd),
+#app .cards :is(.card, .fan, .mini, .pile-under, .pile-over, .log, .me .hd) * {
   visibility: visible;
 }
-#table .pic {
+#app .pic {
   position: absolute;
   left: 0;
   top: 0;
@@ -984,6 +990,6 @@
   overflow: hidden;
   background: var(--flo);
 }
-#table .pic.cards {
+#app .pic.cards {
   background: none;
 }

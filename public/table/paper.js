@@ -351,6 +351,16 @@ export const headSvg = (p, h, { mood = '', sink } = {}) => {
     s = inked(head(p, p.drunk ? 'drunk' : mood)) + (p.fresh ? worn : '') + (p.drunk ? (p.fresh ? jar(26, -24, 24) : jar()) : '');
   return `<svg class="hd${sink ? ' sk' : ''}" width="${((h * 108) / t).toFixed(1)}" height="${h}" viewBox="-4 ${-up} 108 ${t}">${s}</svg>`;
 };
+/* the logo, and the ending in its shape: only the head and the words change. 400 wide, from -44 down */
+const hat = (h, words) =>
+  `<g transform="translate(7 -1) scale(.965)"><g class="hh" transform="translate(66 218) scale(2.7)">${inked(h)}</g><g class="coi">${rolls(18)}${words}</g></g>`;
+export const logo = () =>
+  hat(FACE[0](W, ''), put('SHIT', 204, 148, 320, 90, K, { lean: 0.1, gap: 10 }) + put('HEAD', 203, 267, 190, 54, K, { gap: 9 }));
+/** Whoever lost, under the coil. p: { color, bot }. mood '' is the face before it lands. */
+export const loser = (p, name, mood = 'cry') =>
+  hat(head(p, mood), `<text x="200" y="112" text-anchor="middle" class="pt">The shithead is</text>${put(name, 202, 149, 350, 90, K, { lean: 0.1 })}`);
+/** One of the two as a picture. tall: how much of it is shown, in its own units. */
+export const poster = (w, h, tall, body) => `<svg class="po" width="${w}" height="${h}" viewBox="0 -44 400 ${tall}">${body}</svg>`;
 const jokerArt = () => `<g transform="translate(15.5 49) scale(.65)">${inked(FACE[0](W, 'wink'))}${worn}</g>`;
 
 /* ---------------------------------------------------------------- cards, 96 x 134 */

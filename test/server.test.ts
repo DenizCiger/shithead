@@ -61,9 +61,10 @@ test('settings: host edits, presets fill rules, guests are refused, limits are e
   await g.until((s) => s.settings.maxPlayers === 2);
   const g2 = await connect(); g2.send({ type: 'join', code, name: 'Third' });
   assert.match((await g2.nextError())!, /full/);
-  h.send({ type: 'settings', patch: { maxPlayers: 6, decks: 3, assist: { autoStack: true }, rules: { difficulty: 'expert' } } });
+  h.send({ type: 'settings', patch: { maxPlayers: 6, decks: 3, speed: 2, rules: { difficulty: 'expert' } } });
   const t = await g.until((s) => s.settings.decks === 3);
-  assert.equal(t.settings.assist.autoStack, true); assert.equal(t.settings.rules.difficulty, 'expert');
+  assert.equal(t.settings.speed, 2); assert.equal(t.settings.rules.difficulty, 'expert');
+  h.send({ type: 'settings', patch: { speed: 8 } }); await h.until((x) => x !== t && x.settings.speed === 2);
 });
 
 test('http: broken links get an answer instead of stopping the server', async () => {
@@ -75,18 +76,16 @@ test('http: broken links get an answer instead of stopping the server', async ()
   assert.equal(h.st!.phase, 'lobby');
 });
 
-test('start: refuses a deck too small for the table, says why, and starts once it is big enough', async () => {
+test('start: never deals from too few cards, whatever the host chose before more people sat down', async () => {
   const { h } = await room();
   for (let i = 0; i < 5; i++) h.send({ type: 'addbot' });
   h.send({ type: 'settings', patch: { decks: 1, rules: { jokers: false } } }); // 52 cards, 54 to deal
-  await h.until((s) => s.seats.length === 6 && s.settings.decks === 1 && !s.settings.rules.jokers);
-  h.send({ type: 'start' });
-  assert.equal(await h.nextError(), 'Not enough cards for 6 players: use at least 2 decks');
-  assert.equal(h.st!.phase, 'lobby');
-  h.send({ type: 'settings', patch: { decks: 2 } });
+  const l = await h.until((s) => s.seats.length === 6 && s.settings.decks === 1 && !s.settings.rules.jokers);
+  assert.equal(l.settings.minDecks, 2);
   h.send({ type: 'start' });
   const s = await h.until((s) => s.phase === 'swap');
   assert.equal(s.deckCount, 104 - 54);
+  assert.deepEqual(h.errors(), []);
 });
 
 test('leaving: guests leave, the host hands over the crown or closes the room', async () => {
@@ -116,6 +115,56 @@ test('host can move people between table and bench, crown and kick', async () =>
   await b.until((s) => s.host === true);
   h.send({ type: 'kick', seat: 1 }); assert.ok(await h.nextError()); // no longer the host
   b.send({ type: 'kick', seat: 0 }); assert.ok(await b.nextError()); // the host cannot kick themselves... they hold the crown
+});
+
+test('colours: everybody keeps theirs when somebody in front of them goes, and gets it back after watching', async () => {
+  const { h, code } = await room('A');
+  const b = await joined(code, 'B'), c = await joined(code, 'C'), d = await joined(code, 'D');
+  const colors = (s: Msg) => Object.fromEntries(s.seats.map((x: any) => [x.name, x.color]));
+  const was = await h.until((s) => s.seats.length === 4);
+  assert.deepEqual(colors(was), { A: 0, B: 1, C: 2, D: 3 });
+  b.send({ type: 'leave' });
+  assert.deepEqual(colors(await h.until((s) => s.seats.length === 3)), { A: 0, C: 2, D: 3 });
+  assert.ok(h.inbox.some((m) => m.type === 'chat' && m.msg.text === 'B left.'));
+  d.send({ type: 'spectate' }); await h.until((s) => s.specs.length === 1);
+  h.send({ type: 'addbot' }); // takes the lowest one that is free
+  d.send({ type: 'sit' });
+  const s = await h.until((s) => s.seats.length === 4);
+  assert.deepEqual(s.seats.map((x: any) => x.color), [0, 2, 1, 3]);
+  c.send({ type: 'chat', text: 'hi' });
+  const t0 = Date.now(); let m; while (!(m = h.inbox.find((x) => x.type === 'chat' && x.msg.text === 'hi')) && Date.now() - t0 < 1000) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(m!.msg.color, 2); assert.equal(m!.msg.id, s.seats[1].id);
+});
+
+test('ids: the host removes who was meant, even if the seats have moved', async () => {
+  const { h, code } = await room('A');
+  const b = await joined(code, 'B'), c = await joined(code, 'C'), d = await joined(code, 'D');
+  const id = (await h.until((s) => s.seats.length === 4)).seats[2].id;
+  b.send({ type: 'leave' }); await h.until((s) => s.seats.length === 3);
+  h.send({ type: 'kick', id });
+  const s = await h.until((s) => s.seats.length === 2);
+  assert.deepEqual(s.seats.map((x: any) => x.name), ['A', 'D']);
+  assert.ok(c.inbox.some((m) => m.type === 'kicked')); assert.ok(!d.inbox.some((m) => m.type === 'kicked'));
+  h.send({ type: 'kick', id }); assert.match((await h.nextError())!, /gone/);
+});
+
+test('door: the link shows who sits there, stays up to date and tells no secrets', async () => {
+  const { h, code } = await room('A');
+  const x = await connect();
+  const doors = () => x.inbox.filter((m) => m.type === 'door');
+  const wait = async (fn: (d: Msg) => boolean) => { const t0 = Date.now(); while (Date.now() - t0 < 2000) { const d = doors().at(-1); if (d && fn(d)) return d; await new Promise((r) => setTimeout(r, 10)); } throw new Error('timeout ' + JSON.stringify(doors().at(-1))); };
+  x.send({ type: 'look', code: 'zzz' }); await wait((d) => d.gone);
+  x.send({ type: 'look', code: code.toLowerCase() });
+  const d = await wait((d) => !d.gone);
+  assert.deepEqual([d.open, d.running, d.seats.length, d.seats[0].name, d.seats[0].host], [6, false, 1, 'A', true]);
+  assert.ok(!JSON.stringify(d).includes('token'));
+  h.send({ type: 'addbot' }); await wait((d) => d.seats.length === 2 && d.seats[1].bot);
+  h.send({ type: 'start' }); await wait((d) => d.running);
+  const n = doors().length;
+  h.send({ type: 'ready' }); await h.until((s) => s.phase === 'playing');
+  await new Promise((r) => setTimeout(r, 150));
+  assert.equal(doors().length, n, 'moves are nobody\'s business out there');
+  h.send({ type: 'leave', close: true }); await wait((d) => d.gone);
 });
 
 async function startGame(h: Client, patch: object, bots = 1) {
@@ -156,7 +205,8 @@ test('expert difficulty: an illegal play takes the pile (through the server)', a
 
 test('auto-take, auto-play, auto-stack and random joker never stall a game', { timeout: 120000 }, async () => {
   const { h } = await room();
-  await startGame(h, { assist: { autoTake: true, autoStack: true, autoOne: true }, rules: { randomJoker: true } }, 2);
+  h.send({ type: 'assist', take: true, stack: true, one: true });
+  await startGame(h, { rules: { randomJoker: true } }, 2);
   await h.until((s) => s.phase === 'playing');
   let stacked = 0;
   for (let guard = 0; guard < 4000; guard++) {
@@ -176,6 +226,39 @@ test('auto-take, auto-play, auto-stack and random joker never stall a game', { t
   assert.equal(h.st!.phase, 'finished');
   assert.deepEqual(h.errors(), []);
   assert.ok(stacked >= 0);
+});
+
+test('helpers: everybody has their own, and nobody has them in Expert', { timeout: 30000 }, async () => {
+  for (const difficulty of ['normal', 'expert']) {
+    const { h, code } = await room('A');
+    const g = await joined(code, 'B');
+    g.send({ type: 'assist', take: true, one: true, stack: true }); // only B
+    h.send({ type: 'settings', patch: { rules: { difficulty } } });
+    h.send({ type: 'start' });
+    await g.until((s) => s.phase === 'swap');
+    h.send({ type: 'ready' }); g.send({ type: 'ready' });
+    /* both play by hand, B only after a while. More moves by B than B has sent: the server did the others */
+    let sent = 0, since = 0;
+    const helped = () => g.inbox.filter((m) => m.events?.some((e: any) => e.seat === 1 && ['pickup', 'play', 'flipfail'].includes(e.t))).length - sent;
+    const move = (c: Client) => {
+      const v = c.st!, card = (v.zone === 'hand' ? v.hand : v.players[v.you].up).find((x: any) => v.playable.includes(x.rank));
+      if (v.zone === 'down') c.send({ type: 'play', ids: [v.downIds[0]] });
+      else c.send(card ? { type: 'play', ids: [card.id] } : { type: 'pickup' });
+    };
+    for (let k = 0; k < 400 && (h.st!.phase === 'playing' || k < 5); k++) {
+      await new Promise((r) => setTimeout(r, 8));
+      const v = h.st!, w = g.st!, pj = w.pendingJoker;
+      if (v.phase !== 'playing' || helped() > 0) { if (helped() > 0) break; continue; }
+      if (pj?.parry) (pj.parry.to ? g : h).send({ type: 'accept' });
+      else if (pj) (pj.by ? g : h).send({ type: 'joker', target: pj.by ? 0 : 1 });
+      else if (v.current === 0) move(h);
+      else if (w.current !== 1) since = 0;
+      else if (!since) since = Date.now();
+      else if (Date.now() - since > 60) { const n = g.inbox.length; sent++; since = 0; move(g); await g.until(() => g.inbox.length > n); }
+    }
+    if (difficulty === 'expert') assert.equal(helped(), 0); else assert.ok(helped() > 0, 'B was never helped');
+    h.send({ type: 'leave', close: true });
+  }
 });
 
 test('spectator host with six bots: game runs to the end', async () => {
@@ -261,7 +344,7 @@ test('host kick mid-game: a bot takes the seat, the kicked session is told when 
   assert.ok(notices(c).some((t) => /kicked B/.test(t)));
   const back = await connect(); back.send({ type: 'join', code, token: old, name: 'B' });
   const t0 = Date.now(); while (!back.inbox.some((m) => m.type === 'kicked') && Date.now() - t0 < 1000) await new Promise((r) => setTimeout(r, 10));
-  assert.match(back.inbox.find((m) => m.type === 'kicked')!.msg, /spectator/);
+  assert.match(back.inbox.find((m) => m.type === 'kicked')!.msg, /You can watch/);
 });
 
 test('votekick: online players are safe, a reconnect cancels, majority passes, a timeout fails', async () => {
@@ -324,7 +407,7 @@ test('table: everybody learns who threw the top card, moves reach the chat, and 
   const { h, code } = await room('Host');
   h.send({ type: 'addbot' }); h.send({ type: 'addbot' });
   const g = await joined(code, 'Guest');
-  h.send({ type: 'settings', patch: { assist: { autoOne: true, autoTake: true } } });
+  h.send({ type: 'assist', one: true, take: true });
   h.send({ type: 'start' });
   const s = await g.until((s) => s.phase === 'swap');
   assert.equal(s.thrower, null);
@@ -383,7 +466,49 @@ test('losing: the last shithead is known in the next round', async () => {
   assert.equal(h.st!.phase, 'finished');
   assert.equal(h.st!.seats[h.st!.shithead].losses, 1);
   assert.equal(h.st!.lastLoser, h.st!.shithead);
+  /* somebody who comes now watches until the next round, then they sit */
+  const code = h.st!.code, late = await connect();
+  late.send({ type: 'join', code, name: 'Late' });
+  const l = await late.until((s) => s.spectator && s.specs[0].next);
+  assert.equal(l.deal, false);
+  late.send({ type: 'start' }); assert.ok(await late.nextError());
+  assert.equal(h.st!.deal, true);
   h.send({ type: 'start' });
   const s = await h.until((s) => s.phase === 'swap');
   assert.equal(s.lastLoser, h.st!.seats.findIndex((x: any) => x.losses === 1));
+  assert.equal(s.seats.length, 3); assert.equal(s.players.length, 3);
+  await late.until((x) => !x.spectator && x.hand.length === 3);
+});
+
+test('losing: whoever lost deals the next round, and if they are gone anybody may', { timeout: 60000 }, async () => {
+  const { h, code } = await room('A');
+  const g = await joined(code, 'B');
+  h.send({ type: 'start' });
+  await g.until((s) => s.phase === 'swap');
+  h.send({ type: 'ready' }); g.send({ type: 'ready' });
+  /* B only eats */
+  for (let k = 0; k < 4000 && h.st!.phase !== 'finished'; k++) {
+    for (const c of [h, g]) {
+      const v = c.st!;
+      if (v.phase !== 'playing') continue;
+      if (v.parryId || v.pendingJoker?.parry?.to === v.you) c.send({ type: 'accept' });
+      else if (v.pendingJoker?.by === v.you && !v.pendingJoker.parry) c.send({ type: 'joker', target: 1 });
+      else if (v.current === v.you && !v.pendingJoker) {
+        if (c === g && v.canPickup) { c.send({ type: 'pickup' }); continue; }
+        const from = v.zone === 'hand' ? v.hand : v.zone === 'up' ? v.players[v.you].up : v.downIds.map((id: number) => ({ id, rank: 0 }));
+        const card = from.find((x: any) => v.zone === 'down' || v.playable.includes(x.rank));
+        c.send(card ? { type: 'play', ids: [card.id] } : { type: 'pickup' });
+      }
+    }
+    await new Promise((r) => setTimeout(r, 6));
+  }
+  assert.equal(h.st!.phase, 'finished');
+  const [loser, other] = h.st!.shithead === 1 ? [g, h] : [h, g];
+  await loser.until((s) => s.phase === 'finished' && s.deal);
+  assert.equal(other.st!.deal, false);
+  other.send({ type: 'start' }); assert.match((await other.nextError())!, /lost deals/);
+  loser.ws.close();
+  await other.until((s) => s.deal);
+  other.send({ type: 'start' });
+  await other.until((s) => s.phase === 'swap');
 });
