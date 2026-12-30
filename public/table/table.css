@@ -1,0 +1,1104 @@
+/* The colours and letters of the whole game, and everything on the table during a round. Drawn by table/draw.js and table/talk.js, all in stage pixels.
+   The pages around the table add rooms/rooms.css.
+   Colours: yellow = act, pink = a Joker's pile. Whatever opens on top is the table's own dark. */
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/barlow-condensed-600-latin-ext.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/barlow-condensed-600-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-weight: 800;
+  font-display: swap;
+  src: url('../fonts/barlow-condensed-800-latin-ext.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-weight: 800;
+  font-display: swap;
+  src: url('../fonts/barlow-condensed-800-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #1d5659;
+}
+#app {
+  --w: #fbfaf5;
+  --k: #171513;
+  --ink: #0f0e0c;
+  --y: #ffd20c;
+  --p: #ff2f86;
+  --tab: #2b7576;
+  --flo: #1d5659;
+  --wall: #215f61;
+  --dk: #0e3538;
+  --g: #e2eae6;
+  --font: 'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', sans-serif;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  overflow: clip; /* hidden could still be scrolled, by a screen reader for example: that would push the whole picture away */
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  overscroll-behavior: none;
+  background: var(--flo);
+  color: var(--w);
+  font: normal 600 16px/1.2 var(--font);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+#app * {
+  box-sizing: border-box;
+}
+#app .o,
+.stage {
+  position: absolute;
+}
+.stage {
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+[hidden] {
+  display: none !important;
+}
+#air {
+  pointer-events: none;
+  z-index: 5;
+}
+#s .card.hand,
+#s [data-card],
+#s [data-up],
+#s [data-blind] {
+  touch-action: none;
+}
+#app [data-seat] {
+  cursor: pointer;
+  outline-offset: 2px;
+}
+#app p,
+#app ol {
+  margin: 0;
+  padding: 0;
+}
+#app .gh,
+#app .shout,
+#app .me,
+#app .ov {
+  position: absolute;
+}
+#app .on-top {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+}
+#app .num {
+  position: absolute;
+}
+#app .shout {
+  inset: 0;
+}
+#app .card {
+  pointer-events: none;
+}
+#app button.card {
+  pointer-events: auto;
+}
+#app.no-hand button.card {
+  cursor: default;
+}
+#app .card.drag {
+  z-index: 95 !important;
+  cursor: grabbing;
+}
+#app.choosing [data-seat] {
+  cursor: crosshair;
+}
+#app :focus-visible {
+  outline: 3px solid var(--w);
+  outline-offset: 2px;
+}
+#app .em button,
+#air span {
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  font-weight: 400;
+}
+#air span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  line-height: 1;
+}
+
+/* people, cards, words and buttons */
+#app .pl,
+#app .pr,
+#app .bt,
+#app .gh span {
+  position: absolute;
+  inset: 0;
+}
+#app .fan b,
+#app .ib {
+  display: grid;
+  place-items: center;
+}
+#app .pr,
+#app .also,
+#app .pr strong,
+#app .me,
+#app .bt,
+#app .gh span,
+#app .shout,
+#app .shout div {
+  display: flex;
+  align-items: center;
+}
+#app svg {
+  display: block;
+  overflow: visible;
+}
+#app path {
+  fill-rule: evenodd;
+}
+#app .cf,
+#app .sl {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+#app .wd {
+  flex: none;
+}
+#app button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+#app svg.sk {
+  overflow: hidden;
+}
+#app .top.card {
+  filter: drop-shadow(0 4px 5px #0f0e0c73);
+}
+#app .card.up {
+  filter: drop-shadow(0 6px 6px #0f0e0c66);
+}
+#app .tg {
+  flex: none;
+  padding: 3px 7px 4px;
+  font: 800 16px/1 var(--font);
+  clip-path: polygon(0 2px, 60% 0, 100% 1px, 99% 100%, 45% 98%, 1px 100%);
+  white-space: nowrap;
+}
+#app .top.card .tg {
+  position: absolute;
+  left: 6px;
+  top: -15px;
+}
+#app .pl {
+  display: flex;
+}
+#app .hd {
+  flex: none;
+}
+#app .nm {
+  font-weight: 800;
+  white-space: nowrap;
+}
+#app .fan {
+  position: relative;
+  display: block;
+  flex: none;
+}
+#app .fan > * {
+  position: absolute;
+  top: 0;
+}
+#app .mini {
+  display: flex;
+  gap: 3px;
+}
+#app .mini i {
+  position: relative;
+  display: block;
+}
+#app .mini u {
+  position: absolute;
+  left: 2px;
+  top: 3px;
+  width: 100%;
+  height: 100%;
+}
+#app .pl.port {
+  flex-direction: column;
+  padding: 2px 4px 4px 6px;
+}
+#app .port .r1 {
+  height: 52px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2px;
+}
+#app .pl.port.nar {
+  padding: 2px 2px 4px 3px;
+}
+#app .pl.land {
+  padding: 3px 4px;
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  grid-template-rows: 34px 27px;
+  column-gap: 4px;
+  align-items: center;
+}
+#app .pl.land .hd {
+  grid-row: 1/3;
+  align-self: end;
+  margin-bottom: 6px;
+  margin-left: -4px;
+}
+#app .pl.land .mini {
+  grid-column: 2/4;
+}
+#app .pl.land.nar {
+  column-gap: 2px;
+  padding: 3px 2px;
+}
+#app .pl.desk {
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+}
+#app .pl.desk .hd {
+  align-self: flex-end;
+}
+#app .gone .hd {
+  opacity: 0.6;
+}
+#app .me {
+  gap: 7px;
+  font-size: 18px;
+}
+#app.desk .me {
+  font-size: 24px;
+  gap: 10px;
+}
+#app .gh span,
+#app .bt {
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 4px 8px;
+  font: 800 26px/1 var(--font);
+}
+#app .tip {
+  position: absolute;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-wrap: balance;
+  font: 600 16px/1.2 var(--font);
+  color: var(--g);
+}
+#app .pr {
+  justify-content: space-between;
+}
+#app .pr em {
+  display: block;
+  font: 600 16px/1 var(--font);
+  white-space: nowrap;
+}
+#app .pr strong {
+  gap: 7px;
+  font: 800 30px/1 var(--font);
+  white-space: pre;
+}
+#app .pr.you > div:first-child {
+  color: var(--k);
+  padding: 0 0 0 16px;
+}
+#app .pr.wt strong {
+  font-size: 22px;
+  gap: 5px;
+}
+#app .pr.wt {
+  padding: 0 0 0 4px;
+}
+#app .pr.own {
+  color: var(--k);
+}
+#app.port .pr.own strong {
+  font-size: 36px;
+}
+#app .also {
+  gap: 5px;
+}
+#app .also i {
+  position: relative;
+  display: block;
+}
+#app .wt .also {
+  opacity: 0.8;
+}
+#app:not(.port) .pr.you > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#app:not(.port) .pr.you strong {
+  font-size: 25px;
+}
+#app .shout {
+  color: var(--k);
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  font: 800 26px/1 var(--font);
+}
+#app small {
+  font: 600 16px/1 var(--font);
+}
+#app .gh small,
+#app .bt small {
+  flex-basis: 100%;
+  text-align: center;
+}
+#app .shout div {
+  gap: 9px;
+}
+#app:not(.port) .shout {
+  flex-direction: row;
+  gap: 12px;
+}
+#app.land .shout {
+  font-size: 22px;
+}
+#app .lg b {
+  font-weight: 800;
+}
+#app .lg .ms {
+  color: var(--w);
+}
+#app .bt.go {
+  color: var(--k);
+  font-size: 32px;
+}
+#app .bt.hot {
+  color: var(--p);
+  font-size: 30px;
+}
+#app .ib {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  color: var(--g);
+}
+#app .ib:hover {
+  color: var(--w);
+}
+#app .ib em {
+  position: absolute;
+  right: 2px;
+  top: 3px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 3px;
+  box-sizing: border-box;
+  background: var(--w);
+  color: var(--k);
+  font: 800 15px/18px var(--font);
+  text-align: center;
+  clip-path: polygon(0 1px, 100% 0, 96% 100%, 4px 96%);
+}
+#app .tp {
+  display: flex;
+  justify-content: flex-end;
+}
+#app.land .tp {
+  flex-direction: column;
+}
+#app .em {
+  display: flex;
+  flex-wrap: wrap;
+}
+#app .bx {
+  position: relative;
+  display: block;
+  flex: none;
+}
+#app .bx > span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+  font: 600 20px/1 var(--font);
+}
+#app .ov {
+  pointer-events: auto;
+}
+#app .ov > :not(.sl) {
+  position: absolute;
+}
+#app .pk {
+  align-content: flex-start;
+}
+/* the emojis of a phone: a drawer from below. Nothing that flies over the table lies on it */
+#app .dr {
+  position: absolute;
+  inset: 0;
+  z-index: 400;
+  pointer-events: none;
+}
+#app .dr.bye * {
+  pointer-events: none;
+}
+#app .fr {
+  position: absolute;
+}
+#app .dw {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+#app .dw > .sl {
+  overflow: visible;
+}
+#app .dw > :not(.sl) {
+  position: relative;
+}
+#app .dh {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  align-self: stretch;
+  height: 46px;
+  padding: 0 60px 0 16px;
+}
+#app .dh b {
+  flex: 1;
+  white-space: nowrap;
+  font-weight: 800;
+}
+#app .dw > .ib {
+  position: absolute;
+  right: 6px;
+  top: 10px;
+}
+#app .dw.land {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 24px;
+  padding-left: 60px;
+}
+#app .dw.land .dh {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  align-self: center;
+  width: 230px;
+  height: auto;
+  padding: 0;
+}
+#app .dw.land .dh b {
+  flex: none;
+}
+#app .vt > * {
+  position: absolute;
+}
+#app .vt p b {
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--w);
+}
+#app .vt > div {
+  display: flex;
+  gap: 8px;
+  right: 8px;
+  top: 8px;
+}
+#app:not(.port) .vt p {
+  left: 12px;
+  top: 12px;
+  font-size: 17px;
+}
+#app:not(.port) .vt > div {
+  top: auto;
+  right: 12px;
+  bottom: 12px;
+}
+#app .ct .hr {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+}
+#app .side .hr {
+  gap: 2px;
+}
+#app .side .ib {
+  width: 44px;
+}
+#app .side .ib:last-child {
+  margin-right: -8px;
+}
+#app .side .sh {
+  margin-right: auto;
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+#app .full .ib {
+  margin: 0 -8px 0 auto;
+}
+#app .sh {
+  display: flex;
+  flex: none;
+  gap: 5px;
+}
+#app .sh button {
+  position: relative;
+  flex: none;
+  height: 44px;
+  font: 600 17px/1 var(--font);
+  color: var(--g);
+}
+#app .sh .sl {
+  top: 6px;
+}
+#app .sh span {
+  position: relative;
+}
+#app .sh button[aria-pressed='true'] {
+  color: var(--k);
+  font-weight: 800;
+}
+#app .sh button[aria-pressed='true'] path {
+  fill: var(--w);
+  stroke: var(--w);
+}
+#app .nw {
+  font: 800 22px/1 var(--font);
+}
+#app .ur {
+  flex: 1;
+  height: 52px;
+  margin: 0 0 0 -12px;
+  padding: 0 0 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--y);
+  color: var(--k);
+  font: 800 24px/1 var(--font);
+  clip-path: polygon(0 0, 100% 0, 98.5% 96%, 50% 100%, 0 97%);
+}
+#app .ur span {
+  font-weight: 600;
+  font-size: 20px;
+}
+#app .ct ol {
+  flex: 1;
+  min-height: 0;
+  margin: 6px 0 10px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  scrollbar-width: none;
+  outline-offset: -2px;
+  -webkit-mask: linear-gradient(#0000, #000 22px);
+  mask: linear-gradient(#0000, #000 22px);
+}
+#app .ct li {
+  flex: none;
+}
+#app .ct ol::before {
+  content: '';
+  flex: 1 0 0;
+}
+#app .ct .mv {
+  padding: 2px 10px;
+  font: 600 16px/20px var(--font);
+  color: var(--g);
+}
+#app .ct .ms {
+  margin: 5px 0;
+  padding: 6px 10px 8px;
+  background: var(--flo);
+  font: 600 20px/1.2 var(--font);
+  clip-path: polygon(0 2px, 60% 0, 100% 1px, 99.5% 100%, 45% calc(100% - 2px), 2px 100%);
+}
+#app .ms b {
+  font-weight: 800;
+  margin-right: 3px;
+}
+#app .only .mv {
+  display: none;
+}
+#app .sy {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+#app .sy input {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  box-sizing: border-box;
+  background: var(--flo);
+  border: 0;
+  outline: 0;
+  padding: 0 14px;
+  color: var(--w);
+  font: 600 20px var(--font);
+}
+#app .sy input:focus {
+  box-shadow: inset 0 -3px var(--y);
+}
+#app .sy input::placeholder {
+  color: var(--g);
+  opacity: 1;
+}
+#app .off {
+  position: absolute;
+  inset: 0;
+  background: var(--flo);
+  opacity: 0.68;
+}
+#app .of b {
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 800 24px/1 var(--font);
+}
+#app.desk .of b {
+  font-size: 30px;
+}
+#app .lb {
+  text-wrap: balance;
+  font: 800 18px/22px var(--font);
+  color: var(--g);
+}
+#app .lb.big {
+  font-size: 25px;
+  line-height: 29px;
+  color: var(--w);
+}
+#app .lb.hot {
+  color: var(--w);
+  font-size: 20px;
+}
+#app.land .lb.hot {
+  line-height: 22px;
+}
+#app.desk .lb {
+  font-size: 24px;
+  line-height: 28px;
+  text-align: right;
+}
+#app.desk .lb.big {
+  font-size: 24px;
+  text-align: center;
+}
+#app .lb.tp2 {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  font: 600 17px/1.2 var(--font);
+}
+#app.desk .lb.tp2 {
+  font-size: 21px;
+}
+#app .pl .tg {
+  z-index: 45;
+  font-size: 14px;
+  padding: 2px 6px 3px;
+}
+#app .pl.desk .tg {
+  font-size: 17px;
+}
+#app .pl.port .tg {
+  position: absolute;
+  left: 4px;
+  top: 108px;
+}
+#app .pl.land .tg {
+  position: absolute;
+  left: 2px;
+  top: 66px;
+}
+#app .pl.nar .tg {
+  font-size: 13px;
+  padding: 2px 5px 3px;
+}
+#app .pl.port.nar .tg {
+  left: 2px;
+  top: 101px;
+}
+#app .pl.ou.port .tg {
+  top: 76px;
+}
+#app .pl.ou.land .tg {
+  left: 38px;
+  right: auto;
+  top: 38px;
+}
+#app .me .tg {
+  font-size: 16px;
+}
+#app.land .me .tg {
+  position: relative;
+  top: -13px;
+}
+#app .bh b {
+  display: block;
+  font: 800 32px/1.1 var(--font);
+}
+#app .pn {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+}
+#app .pn path {
+  stroke: var(--k);
+  stroke-width: 7px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+#app .nar .pn {
+  top: calc(100% + 3px);
+}
+#app .pl.land .pn {
+  top: calc(100% + 4px);
+  right: 4px;
+}
+#app .pl.desk .pn {
+  top: 78px;
+  left: 188px;
+}
+#app .fb {
+  font: 800 80px/1 var(--font);
+  text-transform: uppercase;
+}
+
+/* names get a smaller size in draw.js before they run over their neighbour */
+#app .nm {
+  flex: none;
+  line-height: 19px;
+}
+#app .card.faint {
+  opacity: 0.5;
+}
+#app .pl.land .nm,
+#app .pl.desk .nm,
+#app .me .nm {
+  line-height: 1.15;
+}
+#app .mini u.sole {
+  left: 0;
+  top: 0;
+}
+#app .fan.none b {
+  border: 1.5px dashed currentColor;
+  opacity: 0.5;
+}
+#app .gh {
+  pointer-events: none;
+}
+#app .gh span {
+  color: var(--g);
+}
+#app .lg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  text-align: left;
+}
+#app .lg span {
+  display: block;
+  height: 22px;
+  font: 600 16px/20px var(--font);
+  color: var(--g);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#app .em button {
+  display: grid;
+  place-items: center;
+  font-size: 46px;
+  line-height: 1;
+  border-radius: 6px;
+}
+#app .pk button {
+  font-size: 34px;
+}
+#app .em button[aria-pressed='true'] {
+  background: #ffffff24;
+}
+@media (hover: hover) {
+  #app .em button:hover {
+    background: #ffffff24;
+  }
+}
+#app .em.chosen button:not([aria-pressed='true']) {
+  opacity: 0.45;
+}
+#app .em .bx {
+  margin: 1px;
+  font-family: var(--font);
+  font-size: 19px;
+}
+#app .em .bx:hover {
+  background: none;
+}
+#app .em .bx > span {
+  font-size: 19px;
+}
+#app .bx > span > small {
+  font-weight: 600;
+}
+
+/* a vote */
+#app .vt p {
+  left: 14px;
+  top: 8px;
+  white-space: nowrap;
+  font: 600 16px/1.3 var(--font);
+  color: var(--g);
+}
+#app .vt .vs {
+  margin-left: 10px;
+}
+
+/* the chat: a fixed column right of the table on a desk, the whole screen on a phone. It never moves anything else */
+#talk {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  background: var(--dk);
+  color: var(--w);
+  z-index: 20;
+}
+#talk.side {
+  height: 720px;
+  padding: 8px 12px 14px;
+  transform-origin: 0 0;
+  clip-path: polygon(4px 0, 200vw 0, 200vw 100%, 0 100%, 2px 55%);
+}
+/* on a very wide window it has two edges */
+#talk.side.strip {
+  clip-path: polygon(4px 0, calc(100% - 3px) 0, 100% 45%, calc(100% - 4px) 100%, 0 100%, 2px 55%);
+}
+#talk.side::after {
+  content: '';
+  position: absolute;
+  left: 100%;
+  top: 0;
+  bottom: 0;
+  width: 100vw;
+  background: var(--dk);
+}
+#talk.full {
+  left: 0;
+  right: 0;
+  padding: 8px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  display: none;
+}
+#talk.full.open {
+  display: flex;
+}
+#talk.full.my {
+  padding-top: 0;
+}
+#talk.side .nw,
+#talk.side .ur,
+#talk.side .cl,
+#talk.side [data-do='send'],
+#talk.full .hs,
+#talk.full:not(.my) .ur,
+#talk.full.my .nw {
+  display: none;
+}
+#talk .hs {
+  display: flex;
+  gap: 2px;
+}
+#talk .cl {
+  margin-left: auto;
+}
+#talk .vt {
+  position: relative;
+  flex: none;
+  height: 128px;
+  margin-top: 8px;
+}
+#talk .vt:empty {
+  display: none;
+}
+#app.port #talk .hr {
+  flex-wrap: wrap;
+}
+#app.port #talk .sh {
+  order: 3;
+  width: 100%;
+}
+#app.land #talk .nw {
+  margin-right: auto;
+}
+
+/* out of the round: my emojis instead of my hand */
+#app .bn {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+#app .bn .bh {
+  align-self: stretch;
+  padding: 0 16px;
+  font-size: 20px;
+}
+#app .bh b {
+  display: block;
+  font: 800 32px/1.1 var(--font);
+}
+#app .bn:not(.port) {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-content: center;
+  gap: 10px 34px;
+}
+#app .bn:not(.port) .bh {
+  padding: 0;
+  align-self: end;
+}
+#app .bn:not(.port) .em {
+  grid-column: 2;
+  grid-row: 1/3;
+}
+#app .bn:not(.port) small {
+  align-self: start;
+}
+#app .bn.desk .bh {
+  font-size: 24px;
+}
+#app .bn.desk .bh b {
+  font-size: 40px;
+}
+#app .bn.desk small {
+  font-size: 18px;
+}
+
+/* what the server refused, one short line */
+#oops {
+  position: absolute;
+  left: 50%;
+  bottom: 18%;
+  translate: -50% 0;
+  z-index: 50;
+  padding: 8px 16px 10px;
+  max-width: 90%;
+  background: var(--w);
+  color: var(--k);
+  font: 800 20px/1.1 var(--font);
+  text-align: center;
+  clip-path: polygon(0 3px, 60% 0, 100% 2px, 99% 100%, 45% 97%, 1px 100%);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.15s,
+    visibility 0s 0.15s;
+  pointer-events: none;
+}
+#oops.on {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.1s;
+}
+
+/* while something moves */
+#app .tmp {
+  pointer-events: none;
+}
+#app .fire {
+  overflow: visible;
+}
+#app .sil.blk path {
+  fill: #171513 !important;
+  stroke: #171513 !important;
+  fill-opacity: 1;
+}
+#app .sil.yel path {
+  fill: #ffd20c !important;
+  stroke: #ffd20c !important;
+}
+#app .sil .tg {
+  display: none;
+}
+/* Calm: a picture that only shows cards, over one that fades */
+#app .cards,
+#app .cards * {
+  visibility: hidden;
+}
+#app .cards :is(.card, .fan, .mini, .pile-under, .pile-over, .log, .me .hd),
+#app .cards :is(.card, .fan, .mini, .pile-under, .pile-over, .log, .me .hd) * {
+  visibility: visible;
+}
+#app .pic {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--flo);
+}
+#app .pic.cards {
+  background: none;
+}

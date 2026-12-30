@@ -125,9 +125,18 @@ export function defaultDecks(players: number): number {
   return Math.ceil(players / 2);
 }
 
+/** Fewest decks that still deal everybody nine cards. */
+export function minDecks(players: number, jokers: boolean): number {
+  return Math.ceil((players * 9) / (jokers ? 54 : 52));
+}
+
 export function newGame(names: string[], rng: Rng = Math.random, decks: number = defaultDecks(names.length), rules: Rules = AHIF): State {
   if (names.length < MIN_PLAYERS || names.length > MAX_PLAYERS) throw new Error('2-6 players required');
+  if (decks < minDecks(names.length, rules.jokers)) throw new Error('Not enough cards');
   const deck = shuffle(buildDeck(decks, rules.jokers), rng);
+  // Clients see the ids of their own face-down cards, so an id must not say which card it is.
+  const ids = shuffle(deck.map((c) => c.id), rng);
+  deck.forEach((c, i) => { c.id = ids[i]!; });
   const players: Player[] = names.map((name) => ({ name, hand: [], up: [], down: [], ready: false }));
   for (const p of players) {
     for (let i = 0; i < 3; i++) p.down.push(deck.pop()!);
@@ -161,7 +170,7 @@ export function cmpCard(a: Card, b: Card): number {
 const clone = <T>(x: T): T => structuredClone(x);
 const total = (p: Player) => p.hand.length + p.up.length + p.down.length;
 export const isActive = (s: State, seat: number) => total(s.players[seat]!) > 0;
-const activeCount = (s: State) => s.players.filter((p) => total(p) > 0).length;
+export const activeCount = (s: State) => s.players.filter((p) => total(p) > 0).length;
 
 function addLog(s: State, msg: string) {
   s.log.push(msg);

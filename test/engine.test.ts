@@ -191,6 +191,28 @@ test('default deck count is ceil(players / 2)', () => {
   assert.equal(E.allCards(E.newGame(['a', 'b'], E.mulberry32(3), 2)).length, 108);
 });
 
+test('a deal needs nine cards per player', () => {
+  const plain = E.normalizeRules({ jokers: false }), names = (n: number) => Array.from({ length: n }, (_, i) => 'P' + i);
+  assert.equal(E.minDecks(6, false), 2); // 52 cards, 54 to deal
+  assert.equal(E.minDecks(6, true), 1); // 54 cards: just enough
+  assert.equal(E.minDecks(5, false), 1);
+  assert.throws(() => E.newGame(names(6), E.mulberry32(1), 1, plain), /Not enough cards/);
+  for (let n = E.MIN_PLAYERS; n <= E.MAX_PLAYERS; n++) for (const rules of [plain, E.AHIF]) {
+    const s = E.newGame(names(n), E.mulberry32(n), E.minDecks(n, rules.jokers), rules);
+    for (const p of s.players) for (const z of [p.hand, p.up, p.down]) assert.ok(z.length === 3 && z.every(Boolean));
+  }
+});
+
+test('card ids are unique and give nothing away about face-down cards', () => {
+  const seen = new Map<number, Set<number>>(); // id -> every rank it stood for across many deals
+  for (let seed = 1; seed <= 200; seed++) {
+    const all = E.allCards(E.newGame(['a', 'b'], E.mulberry32(seed)));
+    assert.equal(new Set(all.map((c) => c.id)).size, all.length);
+    for (const c of all) seen.set(c.id, (seen.get(c.id) ?? new Set()).add(c.rank));
+  }
+  for (const [id, ranks] of seen) assert.ok(ranks.size > 8, `id ${id} only ever was ${[...ranks]}`);
+});
+
 // ---------------------------------------------------------------- room rules
 
 const withRules = (s: State, r: Partial<E.Rules>): State => { s.rules = E.normalizeRules({ ...s.rules, ...r }); return s; };
