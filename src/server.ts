@@ -5,19 +5,21 @@ import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
 import * as E from './engine.ts';
-import { deriveEvents, type Ev } from './events.ts';
+import { deriveEvents, tell, type Ev } from './events.ts';
 
 const PORT = Number(process.env.PORT ?? 3000);
 const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
+  '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2',
 };
 
 interface Seat {
   name: string; token: string; ws: WebSocket | null; bot?: boolean;
   offSince?: number; // when the socket dropped; feeds the votekick offline grace
   lastAct?: number; // last accepted game action; feeds the loadout-phase AFK clock
+  losses?: number; // rounds lost in this room
+  missed?: boolean; // the room was told that they are offline
 }
 interface Spec { name: string; token: string; ws: WebSocket | null; cam: number }
 interface Assist { autoTake: boolean; autoOne: boolean; autoStack: boolean }
@@ -37,16 +39,21 @@ interface Room {
   vote?: Vote; // at most one votekick at a time
   seenGame?: E.State | null; // the game state turnSince was last stamped for
   turnSince: number; // when the game last changed, i.e. when it started waiting on whoever acts now
+  thrower: number | null; // whose card lies on top of the pile
+  loser?: string; // token of whoever lost the last round
+  drunk: number[]; // seats that had the shot and have not finished their next turn
   afkTimer?: NodeJS.Timeout; // rebroadcasts when somebody becomes kickable or a vote runs out
 }
-interface ChatMsg { name: string; seat: number /* -1 = spectator */; text: string; t: number; sys?: boolean }
+interface ChatMsg { name: string; seat: number /* -1 = spectator */; text: string; t: number; sys?: boolean; move?: boolean /* what happened in the game, told by the server */ }
 /** Votekick, mid-game only. Ballots are keyed by token so seat moves cannot mix them up. */
 interface Vote { token: string /* target */; name: string; why: Why; yes: Set<string>; no: Set<string>; ends: number; expired?: boolean }
 type Why = 'offline' | 'afk';
 const KICK_OFFLINE_MS = Number(process.env.KICK_OFFLINE_MS ?? 20_000);
 const KICK_AFK_MS = Number(process.env.KICK_AFK_MS ?? 60_000);
 const VOTE_MS = Number(process.env.VOTE_MS ?? 30_000);
-const CHAT_KEEP = 50, CHAT_MAX = 200;
+const CHAT_KEEP = 50, MOVES_KEEP = 60, CHAT_MAX = 200;
+const PILE_SHOWN = 14; // cards of the pile a client gets to see
+const GRACE_MS = Number(process.env.GRACE_MS ?? 5000); // a reload is not worth a line in the chat
 const REACTIONS = ['🖕', '😂', '😡', '😭', '👍', '👏', '🔥', '💀', '🤡', '😈', '🙏', '🫡', '🫀', '🍅'];
 const rooms = new Map<string, Room>();
 
@@ -95,7 +102,8 @@ function view(room: Room, who: Viewer) {
     spectator: !!spec,
     host: token === room.hostToken,
     hostSeat: room.seats.findIndex((s) => s.token === room.hostToken),
-    seats: room.seats.map((s, i) => ({ seat: i, name: s.name, connected: !!s.ws || !!s.bot, bot: !!s.bot, kickable: kickWhy(room, i) })),
+    seats: room.seats.map((s, i) => ({ seat: i, name: s.name, connected: !!s.ws || !!s.bot, bot: !!s.bot, kickable: kickWhy(room, i), losses: s.losses ?? 0 })),
+    lastLoser: room.loser === undefined ? null : room.seats.findIndex((s) => s.token === room.loser),
     vote: voteView(room, token),
     settings: { ...room.settings, autoDecks: E.defaultDecks(Math.max(2, room.seats.length)) },
     specs: room.specs.map((s, i) => ({ idx: i, name: s.name, connected: !!s.ws, host: s.token === room.hostToken, me: s === spec })),
@@ -110,7 +118,9 @@ function view(room: Room, who: Viewer) {
     direction: g.direction,
     deckCount: g.deck.length,
     pileCount: g.pile.length,
-    pile: g.pile.slice(-6).map(pubCard),
+    pile: g.pile.slice(-PILE_SHOWN).map(pubCard),
+    thrower: room.thrower,
+    drunk: room.drunk,
     rules: g.rules,
     restriction: E.restriction(g.pile, g.rules),
     pendingJoker: g.pendingJoker,
@@ -135,21 +145,46 @@ function view(room: Room, who: Viewer) {
   };
 }
 
-function broadcast(room: Room, events?: Ev[]) {
+function broadcast(room: Room, events?: Ev[], lines: ChatMsg[] = []) {
   const now = Date.now();
   room.lastActive = now;
   if (room.game !== room.seenGame) { room.seenGame = room.game; room.turnSince = now; }
   checkVote(room, now);
-  const out = (ws: WebSocket | null, who: Viewer) => send(ws, events ? { ...view(room, who), events } : view(room, who));
+  const out = (ws: WebSocket | null, who: Viewer) => send(ws, events ? { ...view(room, who), events, lines } : view(room, who));
   room.seats.forEach((s, i) => out(s.ws, { seat: i }));
   room.specs.forEach((sp) => out(sp.ws, { spec: sp }));
   scheduleBots(room);
   scheduleAfk(room);
 }
 
-function postChat(room: Room, m: ChatMsg) {
+/** One stream of messages and moves. Neither may push the other one out. */
+function keep(room: Room, m: ChatMsg) {
   room.chat.push(m);
-  if (room.chat.length > CHAT_KEEP) room.chat.shift();
+  const same = room.chat.filter((x) => !!x.move === !!m.move);
+  if (same.length > (m.move ? MOVES_KEEP : CHAT_KEEP)) room.chat.splice(room.chat.indexOf(same[0]!), 1);
+}
+
+/** The game went from `before` to `room.game`: remember what clients cannot know by themselves, then tell everybody. */
+function moved(room: Room, before: E.State, seat: number, msg: { type: string; [k: string]: unknown }) {
+  const g = room.game!, events = deriveEvents(before, g, seat, msg);
+  const played = events.find((e) => e.t === 'play');
+  const top = g.pile[g.pile.length - 1];
+  if (!top) room.thrower = null;
+  else if (played && (played.cards as { id: number }[]).some((c) => c.id === top.id)) room.thrower = seat;
+  if (msg.type === 'play' || msg.type === 'pickup') room.drunk = room.drunk.filter((i) => i !== seat);
+  if (events.some((e) => e.shot)) room.drunk = [...room.drunk, seat];
+  if (events.some((e) => e.t === 'end') && g.shithead !== null) {
+    const s = room.seats[g.shithead]!;
+    s.losses = (s.losses ?? 0) + 1;
+    room.loser = s.token;
+  }
+  const lines = tell(g, events).map((l): ChatMsg => ({ name: g.players[l.seat]!.name, seat: l.seat, text: l.text, t: Date.now(), move: true }));
+  lines.forEach((l) => keep(room, l));
+  broadcast(room, events, lines);
+}
+
+function postChat(room: Room, m: ChatMsg) {
+  keep(room, m);
   for (const x of [...room.seats, ...room.specs]) send(x.ws, { type: 'chat', msg: m });
 }
 const sysMsg = (text: string): ChatMsg => ({ name: '', seat: -1, text, t: Date.now(), sys: true });
@@ -237,7 +272,9 @@ function toBot(room: Room, i: number, kickMsg?: string) {
   if (room.vote?.token === s.token) room.vote = undefined;
   if (kickMsg) send(s.ws, { type: 'kicked', msg: kickMsg });
   if (s.ws) conns.set(s.ws, {});
-  s.bot = true; s.ws = null; s.offSince = undefined; s.token = randomBytes(12).toString('hex');
+  const token = randomBytes(12).toString('hex');
+  if (room.loser === s.token) room.loser = token; // name, cards and the hat stay
+  s.bot = true; s.ws = null; s.offSince = undefined; s.missed = undefined; s.token = token;
 }
 
 // ---------------------------------------------------------------- bots
@@ -317,7 +354,7 @@ function scheduleBots(room: Room) {
     const r = E.applyAction(cur, next.seat, next.a);
     if (!r.ok) { console.error('auto move rejected', r.error); return; }
     room.game = r.state;
-    broadcast(room, deriveEvents(cur, r.state, next.seat, botMsg(next.a)));
+    moved(room, cur, next.seat, botMsg(next.a));
   }, next.delay);
 }
 
@@ -340,7 +377,7 @@ function handle(ws: WebSocket, msg: any) {
     case 'create': {
       const code = genCode();
       const token = randomBytes(12).toString('hex');
-      const room: Room = { code, speed: 1, chat: [], settings: { maxPlayers: E.MAX_PLAYERS, decks: 0, rules: { ...E.AHIF }, assist: { autoTake: false, autoOne: false, autoStack: false } }, hostToken: token, specs: [], seats: [], game: null, lastActive: Date.now(), turnSince: Date.now() };
+      const room: Room = { code, speed: 1, chat: [], settings: { maxPlayers: E.MAX_PLAYERS, decks: 0, rules: { ...E.AHIF }, assist: { autoTake: false, autoOne: false, autoStack: false } }, hostToken: token, specs: [], seats: [], game: null, thrower: null, drunk: [], lastActive: Date.now(), turnSince: Date.now() };
       if (msg.spectate) {
         const sp: Spec = { name: cleanName(msg.name), token, ws, cam: 0 };
         room.specs.push(sp); conn.spec = sp;
@@ -360,7 +397,11 @@ function handle(ws: WebSocket, msg: any) {
         const s = si >= 0 ? room.seats[si]! : room.specs[sj]!;
         if (s.ws && s.ws !== ws) s.ws.close();
         s.ws = ws;
-        if (si >= 0) room.seats[si]!.offSince = undefined;
+        if (si >= 0) {
+          const back = room.seats[si]!;
+          back.offSince = undefined;
+          if (back.missed) { back.missed = undefined; postChat(room, sysMsg(`${back.name} is back.`)); }
+        }
         conn.room = room; conn.seat = si >= 0 ? si : undefined; conn.spec = sj >= 0 ? room.specs[sj] : undefined;
         send(ws, { type: 'joined', code: room.code, token: s.token, seat: si });
         send(ws, { type: 'chathist', log: room.chat });
@@ -378,6 +419,7 @@ function handle(ws: WebSocket, msg: any) {
         conn.room = room; conn.spec = sp; conn.seat = undefined;
         send(ws, { type: 'joined', code: room.code, token, seat: -1 });
         send(ws, { type: 'chathist', log: room.chat });
+        if (room.game) postChat(room, sysMsg(`${sp.name} is watching.`)); // the lobby lists them anyway
         return broadcast(room);
       }
       if (room.game) return err('Game already started: you can join as a spectator');
@@ -517,7 +559,7 @@ function handle(ws: WebSocket, msg: any) {
       room.hostToken = heir.token;
     }
     if (spec) room.specs.splice(room.specs.indexOf(spec), 1);
-    else if (room.game) toBot(room, seat!); // mid-game: a bot takes over the seat
+    else if (room.game) { postChat(room, sysMsg(`${room.seats[seat!]!.name} left, a bot plays on.`)); toBot(room, seat!); }
     else { room.seats.splice(seat!, 1); reindex(); }
     send(ws, { type: 'left' });
     free(ws);
@@ -550,7 +592,7 @@ function handle(ws: WebSocket, msg: any) {
     const before = room.game;
     room.game = r.state;
     room.seats[seat!]!.lastAct = Date.now();
-    broadcast(room, before ? deriveEvents(before, r.state, seat!, msg) : undefined);
+    if (before) moved(room, before, seat!, msg);
   };
 
   switch (msg.type) {
@@ -562,7 +604,11 @@ function handle(ws: WebSocket, msg: any) {
       if (room.settings.decks && room.settings.decks < least) return err(`Not enough cards for ${players} players: use at least ${least} decks`);
       room.game = E.newGame(room.seats.map((s) => s.name), Math.random, room.settings.decks || undefined, room.settings.rules);
       room.seats.forEach((s) => { s.lastAct = Date.now(); });
-      return broadcast(room, [{ t: 'deal' }]);
+      room.thrower = null; room.drunk = [];
+      const last = room.seats.find((s) => s.token === room.loser);
+      const lines = [...(last ? [`${last.name} lost the last round`] : []), 'New round'].map((text): ChatMsg => ({ name: '', seat: -1, text, t: Date.now(), move: true }));
+      lines.forEach((l) => keep(room, l));
+      return broadcast(room, [{ t: 'deal' }], lines);
     }
     case 'lobby': // back to lobby after a game
       if (!isHost) return err('Only the host can do that');
@@ -656,7 +702,18 @@ wss.on('connection', (ws) => {
     const { room, seat, spec } = conns.get(ws) ?? {};
     if (!room) return;
     const s = spec ?? (seat === undefined ? undefined : room.seats[seat]);
-    if (s && s.ws === ws) { s.ws = null; if (!spec) (s as Seat).offSince = Date.now(); broadcast(room); }
+    if (!s || s.ws !== ws) return;
+    s.ws = null;
+    if (!spec) {
+      const gone = s as Seat;
+      gone.offSince = Date.now();
+      setTimeout(() => {
+        if (gone.ws || gone.bot || gone.missed || !room.game || room.game.phase === 'finished' || !room.seats.includes(gone) || !rooms.has(room.code)) return;
+        gone.missed = true;
+        postChat(room, sysMsg(`${gone.name} is offline.`));
+      }, GRACE_MS).unref();
+    }
+    broadcast(room);
   });
   ws.on('error', () => {});
 });

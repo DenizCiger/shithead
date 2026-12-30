@@ -10,9 +10,13 @@ Share the 4-letter room code or invite link. Rooms live in server memory; player
 Rules are in src/engine.ts (pure); src/server.ts is the authoritative WebSocket server; src/events.ts turns each
 accepted action into presentation events (what to animate) that ride along with the state snapshot.
 
-Client (public/): `game.js` is the Slam-style table (card sprites, impact frames, hit-stop), `net.js` the connection plus
-home/lobby screens, `rules.js` the rule catalogue (rule wall + how-to-play modal), `sfx.js` the synthesized sound packs (Arcade, Lethal). Settings (effects intensity, game speed, sound pack, volume)
-live in the gear menu and are stored in localStorage.
+Client (public/): plain JavaScript modules, no build step. `game.js` runs the table: it queues what the server sends, plays it
+and takes taps, drags and keys. `table/` draws it: `read.js` turns a snapshot and its events into one state and one move,
+`place.js` says where everything lies (upright phone, phone on its side, computer), `draw.js` makes the picture from that state,
+`motion.js` plays the move from the old picture to the new one, `talk.js` is the chat, `paper.js` the shapes they all use.
+`net.js` is the connection plus home/lobby screens, `rules.js` the rule catalogue (rule wall + how-to-play modal), `sfx.js` the
+synthesized sound packs (Arcade, Lethal). Settings (animations, game speed, sound pack, volume) live in the gear menu and are
+stored in localStorage. The table's font (Barlow Condensed) comes from Google Fonts; without it a system font is used.
 
 Joker rule: the caster picks who takes the pile. If the target holds a Joker in their hand they may parry: the stack flies back
 at the caster (the parry Joker is burned), who may parry again if they hold one, and so on. Otherwise the target takes the pile.

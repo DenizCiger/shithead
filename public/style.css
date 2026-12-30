@@ -2,97 +2,16 @@
 :root{--y:#ffe600;--m:#ff2e88;--c:#19e3ff;--o:#ff7a1a;--k:#0b0b0d}
 html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#fff;user-select:none;-webkit-user-select:none;
  font-family:Impact,Haettenschweiler,"Arial Narrow Bold","DejaVu Sans Condensed","Arial Black",sans-serif;font-weight:900;font-style:italic}
-#fit{display:none;position:absolute;left:50%;top:50%;width:1280px;height:720px;overflow:hidden;background:var(--k)}
-#shake,#stage,.layer{position:absolute;inset:0}
-#shake{z-index:0}
-#stage{touch-action:none}
-.layer{pointer-events:none}
-#cards{z-index:1}
-#fx{z-index:5}
-/* effects intensity: body.fx1 = reduced, body.fx0 = minimal */
-body.fx1 #lines,body.fx1 #inv,body.fx0 #lines,body.fx0 #inv{display:none!important}
-#dots{position:absolute;inset:-40px;background-image:radial-gradient(#26262c 22%,transparent 23%);background-size:18px 18px;transform:rotate(-12deg) scale(1.3)}
-#wedge{position:absolute;inset:0;background:var(--y);clip-path:polygon(640px 300px,140px 720px,1140px 720px);transition:clip-path .22s cubic-bezier(.2,1.3,.4,1),background .1s}
-#wedge::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(0,0,0,.28) 30%,transparent 31%);background-size:14px 14px}
-#count{position:absolute;left:340px;top:140px;width:600px;height:320px;display:flex;align-items:center;justify-content:center;font-size:330px;line-height:1;color:transparent;-webkit-text-stroke:5px #fff;opacity:.9;letter-spacing:-10px}
-#count.p{animation:cp .22s}
+#fit{display:none;position:absolute;z-index:20;left:50%;top:50%;width:1280px;height:720px;background:var(--k)}
 @keyframes cp{0%{transform:scale(1.35) skewX(-8deg)}100%{transform:none}}
-#ring{position:absolute;left:465px;top:125px;width:350px;height:350px;animation:spin 9s linear infinite}
-#ring.ccw{animation-direction:reverse}
-#ring.ccw g{transform:scale(-1,1)}
-#ring.snap{animation-duration:.5s}
-@keyframes spin{to{transform:rotate(360deg)}}
-#rule{position:absolute;left:340px;width:600px;top:438px;display:flex;justify-content:center}
-#rule span{background:#000;color:var(--y);font-size:30px;padding:2px 26px 4px;transform:skewX(-14deg);border:4px solid var(--y);box-shadow:8px 8px 0 rgba(0,0,0,.6);white-space:nowrap}
-#rule.bad span{background:var(--m);color:#fff;border-color:#fff;animation:rb .3s}
-@keyframes rb{0%{transform:skewX(-14deg) scale(1.5)}30%{transform:skewX(-14deg) translateX(-14px)}60%{transform:skewX(-14deg) translateX(14px)}100%{transform:skewX(-14deg)}}
-#deckslot{position:absolute;left:885px;top:300px;width:74px;height:104px;margin:-52px 0 0 -37px;border:3px dashed #555;box-sizing:border-box}
-#deckslot::after{content:'DECK';position:absolute;left:0;right:0;top:112px;text-align:center;font-size:14px;letter-spacing:2px;color:#777}
-.panel{position:absolute;width:230px;height:60px;margin:-30px 0 0 -115px;transform:skewX(-10deg);background:#000;border:4px solid var(--pc);box-shadow:10px 10px 0 rgba(0,0,0,.55);transition:transform .14s cubic-bezier(.2,1.6,.4,1);pointer-events:auto}
-.panel .in{position:absolute;inset:0;display:flex;align-items:center;gap:10px;padding:0 12px}
-.panel .av{width:42px;height:42px;background:var(--pc);color:#000;font-size:36px;display:flex;align-items:center;justify-content:center;flex:none}
-.panel .nm{font-size:30px;line-height:1;color:#fff}
-.panel.cur{transform:skewX(-10deg) scale(1.14);background:var(--pc)}
-.panel.cur .av{background:#000;color:var(--pc)}
-.panel.cur .nm{color:#000}
-.panel.out{filter:grayscale(1) brightness(.5)}
-.panel .st{position:absolute;right:-14px;top:-16px;background:#fff;color:#000;font-size:16px;padding:1px 8px;display:none;transform:rotate(5deg)}
-.panel.ready .st,.panel.out .st{display:block}
-.panel.hit{animation:ph .3s}
-@keyframes ph{0%{transform:skewX(-10deg) scale(1.3) rotate(-4deg);filter:brightness(3)}100%{transform:skewX(-10deg)}}
-body.choosing .panel{cursor:crosshair;filter:none;animation:tg .35s steps(2) infinite}
-body.choosing .panel:hover{background:var(--pc)}
-@keyframes tg{50%{box-shadow:0 0 0 6px #fff,10px 10px 0 rgba(0,0,0,.55)}}
-
-.card{position:absolute;left:-48px;top:-68px;width:96px;height:136px;perspective:700px;will-change:transform;pointer-events:auto}
-.card.gone{opacity:0;transition:opacity .18s,transform .25s !important}
-.lift,.flip{position:absolute;inset:0;transform-style:preserve-3d}
-.lift{transition:transform .08s}
-.card.live:hover .lift{transform:translateY(-16px) rotate(2deg)}
-body.dragging .card:hover .lift{transform:none}
-.card.dead{pointer-events:none;filter:brightness(.36) saturate(.2)}
-#take.pulse{animation:tp .5s steps(2) infinite}
-@keyframes tp{50%{box-shadow:0 0 0 6px #fff,8px 8px 0 #000}}
-#throwbtn{background:var(--y);color:#000;display:none}
-.flip{transition:transform .2s}
-.card.down .flip{transform:rotateY(180deg)}
-.face,.back{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:4px solid #000;box-sizing:border-box;box-shadow:6px 6px 0 rgba(0,0,0,.55);overflow:hidden}
-.face{background:#fff;color:#000}
-.face.red{color:#ff1f4b}
-.face .r{position:absolute;left:6px;top:-4px;font-size:58px;letter-spacing:-3px}
-.face .s{position:absolute;right:8px;bottom:26px;font-size:38px;font-style:normal;line-height:1}
-.face .tg{position:absolute;left:-10px;right:-10px;bottom:0;height:24px;background:#000;color:var(--y);font-size:15px;text-align:center;line-height:23px;transform:skewY(-4deg) translateY(4px);letter-spacing:1px}
-.face.jk{background:#000;color:var(--y);display:flex;align-items:center;justify-content:center}
-.face.jk div{font-size:34px;transform:rotate(-58deg);white-space:nowrap;-webkit-text-stroke:1px var(--m)}
-.back{transform:rotateY(180deg);border-color:#000;outline:3px solid #fff;outline-offset:-10px}
-.card.sel .face{outline:5px solid var(--c,#ffe600);outline-offset:2px}
-.card.sel::before{content:"";position:absolute;left:0;right:0;top:100%;height:46px}
-.card.ghost{opacity:.5}
-.card.eff .face{outline:6px solid var(--y);outline-offset:2px}
-.card.t1{filter:brightness(.8)}.card.t2{filter:brightness(.62)}.card.t3{filter:brightness(.46)}.card.t4,.card.t5{filter:brightness(.34)}
-.dim .card.live{filter:brightness(.55) saturate(.6)}
-#xn{position:absolute;left:0;top:0;font-size:70px;color:var(--c);-webkit-text-stroke:3px #000;display:none;pointer-events:none;z-index:950}
-#xn.p{animation:cp .15s}
-#reslab{position:absolute;left:20px;top:560px;font-size:15px;color:#777;letter-spacing:1px}
-.btn{position:absolute;right:26px;transform:skewX(-14deg);font:inherit;font-size:28px;padding:6px 24px 8px;border:4px solid #000;box-shadow:8px 8px 0 #000;cursor:pointer;pointer-events:auto;transition:transform .06s}
-.btn:active{transform:skewX(-14deg) translate(5px,5px);box-shadow:3px 3px 0 #000}
-.btn small{display:block;font:italic 700 11px system-ui,sans-serif;opacity:.7}
-#take{background:var(--m);color:#fff}
-#take.off{background:#333;color:#666;cursor:default}
-#ready{background:var(--y);color:#000;display:none}
-/* impact */
-#inv{position:absolute;inset:0;background:#fff;mix-blend-mode:difference;pointer-events:none;display:none;z-index:60}
-#lines{position:absolute;left:640px;top:300px;width:0;height:0;pointer-events:none;display:none;z-index:59}
-#lines::before{content:"";position:absolute;left:-1100px;top:-1100px;width:2200px;height:2200px;background:repeating-conic-gradient(#000 0 2deg,transparent 2deg 7deg,#000 7deg 8deg,transparent 8deg 15deg);-webkit-mask:radial-gradient(circle,transparent 190px,#000 520px);mask:radial-gradient(circle,transparent 190px,#000 520px)}
-.hs #inv.on,.hs #lines{display:block}
-#flash{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:58}
-.stamp{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;z-index:70}
-.stamp span{display:block;transform:translate(-50%,-50%) skewX(-14deg) rotate(var(--r,-6deg));background:var(--bg,#000);color:var(--fg,#ffe600);padding:0 26px 6px;border:5px solid var(--fg,#ffe600);box-shadow:10px 10px 0 rgba(0,0,0,.7);animation:stamp var(--d,900ms) forwards}
-@keyframes stamp{0%{transform:translate(-50%,-50%) skewX(-14deg) rotate(var(--r,-6deg)) scale(2);opacity:0}9%{transform:translate(-50%,-50%) skewX(-14deg) rotate(var(--r,-6deg)) scale(.92);opacity:1}15%{transform:translate(-50%,-50%) skewX(-14deg) rotate(var(--r,-6deg)) scale(1)}82%{transform:translate(-50%,-50%) skewX(-14deg) rotate(var(--r,-6deg)) scale(1);opacity:1}100%{transform:translate(60%,-50%) skewX(-40deg) rotate(var(--r,-6deg)) scale(1);opacity:0}}
-.spark{position:absolute;left:0;top:0;width:34px;height:5px;margin:-2px 0 0 -17px;pointer-events:none}
-#over{position:absolute;inset:0;z-index:80;display:none;background:#000}
-#over.on{display:block}
-#over .slab{position:absolute;left:-100px;right:-100px;top:150px;height:260px;background:var(--oc,#ff2e88);transform:skewY(-6deg);animation:slab .25s cubic-bezier(.2,1.4,.4,1)}
+:where(#over,.lb) .btn{position:absolute;z-index:4;right:26px;transform:skewX(-14deg);font:inherit;font-size:28px;padding:6px 24px 8px;border:4px solid #000;box-shadow:8px 8px 0 #000;cursor:pointer;pointer-events:auto;transition:transform .06s}
+:where(#over,.lb) .btn:active{transform:skewX(-14deg) translate(5px,5px);box-shadow:3px 3px 0 #000}
+:where(#over,.lb) .btn small{display:block;font:italic 700 11px system-ui,sans-serif;opacity:.7}
+#over{position:absolute;inset:0;background:#000}
+/* the ending is one size and the window is another: black and the band go on to its edges */
+#over::before{content:'';position:absolute;inset:-4000px;background:#000}
+#over .btn{white-space:nowrap}
+#over .slab{position:absolute;left:-4000px;right:-4000px;top:150px;height:260px;background:var(--oc,#ff2e88);transform:skewY(-6deg);animation:slab .25s cubic-bezier(.2,1.4,.4,1)}
 @keyframes slab{0%{transform:skewY(-6deg) scaleY(0)}}
 #over h1{position:absolute;left:0;right:0;top:140px;margin:0;text-align:center;font-size:150px;line-height:1.1;color:#000;-webkit-text-stroke:3px #fff;transform:skewY(-6deg);animation:cp .3s .15s backwards}
 #over h2{position:absolute;left:0;right:0;top:372px;margin:0;text-align:center;font-size:30px;transform:skewY(-6deg)}
@@ -100,29 +19,8 @@ body.dragging .card:hover .lift{transform:none}
 #places div{background:#000;border:4px solid #fff;padding:4px 18px 6px;font-size:26px;transform:skewX(-14deg)}
 #places div b{color:var(--y);margin-right:8px}
 #places div.sh{border-color:var(--m);color:var(--m)}
-#again{right:auto;left:50%;top:590px;margin-left:-110px;width:220px;background:var(--y);color:#000}
-
-.btn{z-index:4}
-/* Slam card backs. Shared by slam/index.html and slam/backs.html.
-   Rules: bright colour covers under ~20% of the card; patterns are tone-on-tone (black on #1c1c22);
-   the owner colour (--pc, set on opponent cards) is the only coloured thing on neutral designs and sits in the left ~30px, which is what shows in a fan. */
-.back::before{content:"";position:absolute;left:0;top:0;bottom:0;width:13px;background:var(--pc,transparent);z-index:2}
-/* every other design starts blank and drops the inset frame unless it wants one */
-.bk-dotfade .back{outline:none}
-
-/* dotfade: the table's dot grid, densest top-left, fading out toward the bottom-right corner */
-.bk-dotfade .back{background:#000}
-.bk-dotfade .back::after{content:"";position:absolute;inset:0;background:radial-gradient(#d8d8e0 1.6px,transparent 2.1px) 0 0/9px 9px;-webkit-mask:radial-gradient(circle at 0 0,#000 0,transparent 100%);mask:radial-gradient(circle at 0 0,#000 0,transparent 100%)}
-
-.panel.offline{opacity:.5}
-.panel.offline .nm::after{content:' (OFFLINE)';font-size:14px}
-/* parry prompt */
-#parry{display:none;position:absolute;left:340px;width:600px;top:318px;z-index:6;text-align:center;pointer-events:none}
-#parry .pt{font-size:56px;color:#000;background:var(--c);display:inline-block;padding:0 24px 4px;transform:skewX(-14deg);border:5px solid #000;box-shadow:8px 8px 0 #000;animation:tg 0.35s steps(2) infinite}
-#parry .pb{margin-top:14px;pointer-events:auto}
-#parry .btn{position:static;display:inline-block;margin:0 12px}
-#parrybtn{background:var(--c);color:#000}#eatbtn{background:var(--m);color:#fff}
-#tolobby{right:auto;left:50%;top:650px;margin-left:-110px;width:220px;background:#fff;color:#000}
+#again{right:auto;left:50%;top:590px;margin-left:-160px;width:320px;background:var(--y);color:#000}
+#tolobby{right:auto;left:50%;top:650px;margin-left:-160px;width:320px;background:#fff;color:#000}
 #again:disabled{opacity:.6;cursor:default}
 /* gear + settings (usable on every screen) */
 #gear{position:fixed;right:14px;top:12px;z-index:200;width:44px;height:44px;border:3px solid #fff;background:#000;color:#fff;font:inherit;font-size:24px;line-height:1;cursor:pointer;transform:skewX(-10deg)}
@@ -146,13 +44,6 @@ body.dragging .card:hover .lift{transform:none}
 #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) skewX(-10deg);z-index:400;background:var(--m);color:#fff;border:4px solid #000;box-shadow:6px 6px 0 #000;font-size:24px;padding:4px 20px 6px;opacity:0;pointer-events:none;transition:opacity .15s}
 #toast.show{opacity:1}
 #conn{position:fixed;left:0;right:0;top:0;z-index:250;background:var(--m);color:#fff;text-align:center;font-size:20px;display:none;padding:2px}
-
-/* action buttons sit in a row right under the hand */
-#actions{position:absolute;left:0;right:0;top:664px;display:flex;justify-content:center;align-items:center;gap:26px;z-index:4;pointer-events:none}
-#actions .btn{position:static;font-size:22px;padding:3px 20px 5px;border-width:3px;box-shadow:5px 5px 0 #000;pointer-events:auto}
-#actions .btn small{display:none}
-.lbl{position:absolute;display:none;font-size:20px;color:#000;background:var(--y);padding:0 14px 2px;transform:translate(-50%,-50%) skewX(-14deg);white-space:nowrap;z-index:3;pointer-events:none;border:3px solid #000;box-shadow:4px 4px 0 #000}
-.lbl.big{background:#fff;font-size:30px;padding:0 8px}
 /* rules + help */
 #help{position:fixed;right:66px;top:12px;z-index:200;width:44px;height:44px;border:3px solid #fff;background:#000;color:#fff;font:inherit;font-size:26px;line-height:1;cursor:pointer;transform:skewX(-10deg)}
 #help:hover{background:var(--y);color:#000}
@@ -165,12 +56,6 @@ body.dragging .card:hover .lift{transform:none}
 #rules th{font-size:14px;color:#888;letter-spacing:2px;text-align:left;padding:4px 8px;border-bottom:2px solid #444}
 #rules td{padding:6px 8px;border-bottom:1px solid #2a2a30;vertical-align:top;color:#ddd}
 #rules td:first-child{color:var(--y);white-space:nowrap;font:italic 900 20px Impact,sans-serif;width:110px}
-
-/* loadout: READY sits between the hand and the reserve */
-body.inswap #ready{position:absolute;right:auto;left:610px;top:-70px;translate:-50% -50%;font-size:32px;padding:6px 30px 8px;border-width:4px;box-shadow:7px 7px 0 #000}
-
-/* emoji must never inherit the body's italic/black display font: it synthesises a skew and smear */
-.rxbtn,.rxpick button,.rxfly span{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-style:normal;font-weight:400}
 /* ---- chat: docked bottom-right, left-aligned lines like most games; recent lines fade, the log scrolls */
 #chat{display:none;position:fixed;right:14px;bottom:14px;z-index:150;width:min(340px,70vw);flex-direction:column;pointer-events:none;font:600 14px/1.35 system-ui,sans-serif;font-style:normal;text-align:left;color:#fff}
 body.inroom #chat{display:flex}
@@ -181,54 +66,12 @@ body.inroom #chat{display:flex}
 #chatlog{display:none;overflow-y:auto;scrollbar-gutter:stable;overscroll-behavior:contain;height:min(260px,40vh);margin-bottom:4px;background:rgba(0,0,0,.3);color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:auto;scrollbar-width:thin;scrollbar-color:#666 transparent}
 #chat.open #chatlog{display:flex;flex-direction:column}
 #chatlog>.cm:first-child{margin-top:auto} /* anchor to the bottom like Minecraft; older lines scroll up */
-
-/* fake shot on an expert misplay */
-.shot{position:absolute;left:0;top:0;z-index:72;pointer-events:none}
-.shot .glass{position:relative;width:60px;height:78px;margin:-39px 0 0 -30px;background:#fff;clip-path:polygon(0 0,100% 0,84% 100%,16% 100%);animation:shot var(--d,1400ms) forwards}
-.shot .glass::before{content:'';position:absolute;inset:0 6px 7px;background:#1a1a1a;clip-path:polygon(0 0,100% 0,84% 100%,16% 100%)}
-.shot .glass i{position:absolute;left:6px;right:6px;bottom:7px;height:82%;background:linear-gradient(#ffd24a,#ff8a00);clip-path:polygon(0 0,100% 0,84% 100%,16% 100%);animation:drain var(--d,1400ms) forwards}
-@keyframes shot{0%{transform:scale(0) rotate(-25deg)}14%{transform:scale(1.2) rotate(6deg)}24%{transform:scale(1) rotate(0)}42%{transform:translateY(-14px) rotate(0)}68%{transform:translateY(-40px) rotate(-115deg)}86%{transform:translateY(-40px) rotate(-115deg);opacity:1}100%{transform:translateY(-10px) rotate(-20deg) scale(.6);opacity:0}}
-@keyframes drain{0%,42%{height:82%}68%,100%{height:0}}
-/* drunk after the shot, a bit like nausea: the table stretches wide and tall, leans, blurs, and the edges glow purple-green.
-   The blur redraws the whole table every frame while cards move, which can cost a weak phone frames.
-   Reduced effects tone it down, minimal drops the blur and keeps only the edges. */
-#stage.wonky{filter:blur(1.2px) saturate(1.4);animation:nausea 4.2s ease-in-out infinite}
-body.fx1 #stage.wonky{filter:blur(.7px) saturate(1.2);animation-name:nausea-lite}
-body.fx0 #stage.wonky{filter:none;animation:none}
-#booze{position:absolute;inset:0;z-index:6;pointer-events:none;opacity:0;transition:opacity .8s;background:radial-gradient(ellipse at center,transparent 30%,rgba(120,20,170,.35) 68%,rgba(30,120,20,.55))}
-#booze.on{opacity:1;animation:vig 3.1s ease-in-out infinite alternate}
-@keyframes nausea{0%,100%{transform:none}25%{transform:scale(1.045,.98) skewX(1.5deg)}50%{transform:scale(1.015,1.015) rotate(.6deg)}75%{transform:scale(.98,1.045) skewX(-1.5deg)}}
-@keyframes nausea-lite{0%,100%{transform:none}25%{transform:scale(1.02,.99) skewX(.6deg)}75%{transform:scale(.99,1.02) skewX(-.6deg)}}
-@keyframes vig{from{opacity:.6;filter:hue-rotate(0deg)}to{opacity:1;filter:hue-rotate(80deg)}}
-
-#deckn{position:absolute;left:885px;top:222px;width:80px;margin-left:-40px;text-align:center;font-size:34px;line-height:1;color:#fff;-webkit-text-stroke:2px #000;paint-order:stroke fill;text-shadow:3px 3px 0 #000;z-index:2;pointer-events:none}
 #chatlog .cm:hover{background:rgba(40,40,46,.8)}
 #chatlog b,#chatfeed b{font-weight:800}
 #chatin{pointer-events:auto;border:2px solid #444;background:rgba(0,0,0,.7);color:#fff;font:600 14px system-ui,sans-serif;padding:6px 10px;outline:none;width:100%;box-sizing:border-box}
 #chatin::placeholder{color:#888}
 #chat.open #chatin,#chatin:focus{border-color:var(--y);background:#000}
 body:not(.ingame) #chat{bottom:86px}
-/* ---- reactions: a badge on each opponent panel opens a small picker for that player */
-.rxbtn{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;padding:0;border:3px solid #fff;border-radius:50%;background:#000;font-size:18px;line-height:1;cursor:pointer;pointer-events:auto;display:flex;align-items:center;justify-content:center}
-.rxbtn:hover{background:var(--m);transform:scale(1.15)}
-.rxpick{position:absolute;width:338px;display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:6px;background:#0b0b0d;border:4px solid var(--m);box-shadow:6px 6px 0 var(--y);pointer-events:auto}
-.rxpick button{font-size:30px;line-height:1;padding:5px 0;background:#000;border:2px solid #333;cursor:pointer}
-.rxpick button:hover{border-color:var(--y);background:#1a1a1f}
-.rxfly{position:absolute;left:0;top:0;pointer-events:none;z-index:80;display:flex;flex-direction:column;align-items:center;margin:-38px 0 0 -70px;width:140px;opacity:0}
-.rxfly span{font-size:76px;line-height:1;filter:drop-shadow(0 6px 0 rgba(0,0,0,.55))}
-
-/* votekick: boot badge on opponent panels, confirm popover, top-left ballot */
-.kbtn{border-color:var(--m)}
-.kbtn:hover{background:var(--m)}
-.panel.afk .nm::after{content:' (AFK)';font-size:14px}
-.kpick{position:absolute;width:310px;padding:10px 12px 12px;background:#0b0b0d;border:4px solid var(--m);box-shadow:6px 6px 0 #000;pointer-events:auto;color:#fff}
-.kpick .kt{font-size:24px;line-height:1.1}
-.kpick .kp{font:600 13px/1.35 system-ui,sans-serif;font-style:normal;color:#ccc;margin:6px 0 10px}
-.kpick .kr,#vote .vb{display:flex;gap:8px}
-.kpick button,#vote button{font:inherit;font-size:20px;padding:3px 14px 4px;border:3px solid #000;box-shadow:4px 4px 0 #000;background:#fff;color:#000;cursor:pointer;transform:skewX(-10deg)}
-.kpick button.kgo,#vote button.y.on{background:var(--m);color:#fff}
-#vote button.n.on{background:var(--c)}
-.kpick button:active,#vote button:active{transform:skewX(-10deg) translate(3px,3px);box-shadow:1px 1px 0 #000}
 #vote{display:none;position:fixed;left:14px;top:12px;z-index:210;width:min(300px,calc(100vw - 140px));padding:8px 12px 10px;background:#000;border:4px solid var(--m);box-shadow:6px 6px 0 #000;color:#fff}
 #vote.on{display:block;animation:vin .2s ease-out}
 @keyframes vin{0%{transform:translateX(-24px);opacity:0}}
@@ -241,3 +84,10 @@ body:not(.ingame) #chat{bottom:86px}
 #vote .vs{margin-left:auto;color:var(--y)}
 #vote:not(:has(.vb)) .vt{margin-bottom:0}
 #chatfeed .cm.sys,#chatlog .cm.sys{color:var(--y);font-style:italic}
+#vote button{font:inherit;font-size:20px;padding:3px 14px 4px;border:3px solid #000;box-shadow:4px 4px 0 #000;background:#fff;color:#000;cursor:pointer;transform:skewX(-10deg)}
+#vote .vb{display:flex;gap:8px}
+#vote button.y.on{background:var(--m);color:#fff}
+#vote button.n.on{background:var(--c)}
+#vote button:active{transform:skewX(-10deg) translate(3px,3px);box-shadow:1px 1px 0 #000}
+/* during a round the table has all of this itself */
+body.ingame:not(.ended) :is(#gear,#help,#chat,#vote,#conn){display:none!important}

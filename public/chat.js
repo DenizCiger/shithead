@@ -1,4 +1,4 @@
-/* Shithead client: in-room chat (lobby and game). Messages travel through net.js. */
+/* Shithead client: the chat in the lobby and on the ending. During a round the table has its own (table/talk.js). Messages travel through net.js. */
 (function () {
   'use strict';
   var $ = function (s) { return document.querySelector(s); };
@@ -28,7 +28,7 @@
     var f = line(m); feed.appendChild(f); trim(feed, 4);
     setTimeout(function () { f.remove(); }, 9000);
   }
-  function history(list) { log.innerHTML = ''; feed.innerHTML = ''; (list || []).forEach(function (m) { log.appendChild(line(m)); }); log.scrollTop = log.scrollHeight; }
+  function history(list) { log.innerHTML = ''; feed.innerHTML = ''; (list || []).forEach(function (m) { if (!m.move) log.appendChild(line(m)); }); log.scrollTop = log.scrollHeight; }
   function submit() {
     var v = input.value.trim(); if (!v) return;
     if (window.Net) Net.send({ type: 'chat', text: v });
@@ -51,7 +51,8 @@
   addEventListener('keydown', function (e) { // "T" or "/" opens chat, like most games
     var a = document.activeElement;
     if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT')) return;
-    if (!document.body.classList.contains('inroom') || e.ctrlKey || e.metaKey || e.altKey) return;
+    var on = document.body.classList;
+    if (!on.contains('inroom') || (on.contains('ingame') && !on.contains('ended')) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 't' || e.key === 'T' || e.key === '/') { e.preventDefault(); openChat(); }
   });
 

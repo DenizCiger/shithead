@@ -4,29 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Shithead 💩</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="lobby.css">
+<link rel="stylesheet" href="table/table.css">
 </head>
-<body class="bk-dotfade">
+<body>
 
+<div id="table"><div id="s"></div><div id="air" aria-hidden="true"></div><section id="talk" aria-label="Chat"></section><div id="oops" role="status" aria-live="polite"></div></div>
 <div id="fit">
- <div id="shake"><div id="stage">
-  <div id="dots"></div>
-  <div id="wedge"></div>
-  <div id="count">0</div>
-  <svg id="ring" viewBox="-175 -175 350 350"></svg>
-  <div id="rule"><span></span></div>
-  <div id="deckslot"></div><div id="deckn"></div>
-  <div id="panels"></div>
-  <div id="reslab">RESERVE</div>
-  <div class="layer" id="cards"></div>
-  <div id="xn"></div>
-  <div id="actions"><button class="btn" id="take">TAKE PILE<small>SPACE</small></button><button class="btn" id="throwbtn">THROW<small>ENTER / TAP PILE</small></button><button class="btn" id="ready">READY<small>ENTER</small></button></div>
-  <div id="lbl1" class="lbl"></div><div id="lbl2" class="lbl"></div><div id="lbl3" class="lbl big"></div>
-  <div id="parry"><div class="pt">JOKER INCOMING!</div><div class="pb"><button class="btn" id="parrybtn">PARRY<small>P / ENTER</small></button><button class="btn" id="eatbtn">TAKE IT<small>SPACE</small></button></div></div>
-  <div class="layer" id="fx"></div>
- </div></div>
- <div id="lines"></div><div id="flash"></div><div id="inv"></div><div id="booze"></div>
  <div id="over"><div class="slab"></div><h1 id="oh"></h1><h2 id="os"></h2><div id="places"></div><button class="btn" id="again">REMATCH</button><button class="btn" id="tolobby">BACK TO LOBBY</button></div>
 </div>
 
@@ -35,7 +23,7 @@
 <button id="gear" title="Settings" aria-label="Settings">&#9881;</button>
 <div id="settings"><div class="sbox">
   <h2>SETTINGS</h2>
-  <div class="srow"><label>EFFECTS (SHAKE, FLASHES, HIT-STOP)</label><div class="seg" data-k="fx"></div></div>
+  <div class="srow"><label>ANIMATIONS</label><div class="seg" data-k="fx"></div></div>
   <div class="srow"><label>GAME SPEED (ALSO SPEEDS UP BOTS WHEN YOU HOST)</label><div class="seg" data-k="speed"></div></div>
   <div class="srow"><label>SOUND</label><div class="seg" data-k="sfx"></div></div>
   <div class="srow"><label>VOLUME</label><input type="range" id="vol" min="0" max="100"><span id="volv"></span></div>
@@ -47,10 +35,10 @@
 <div id="vote" role="status" aria-live="polite"></div>
 <div id="toast"></div>
 <div id="conn">RECONNECTING…</div>
-<script src="sfx.js"></script>
-<script src="rules.js"></script>
-<script src="chat.js"></script>
-<script src="game.js"></script>
-<script src="net.js"></script>
+<script defer src="sfx.js"></script>
+<script defer src="rules.js"></script>
+<script defer src="chat.js"></script>
+<script type="module" src="game.js"></script>
+<script defer src="net.js"></script>
 </body>
 </html>

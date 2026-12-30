@@ -170,7 +170,7 @@ export function cmpCard(a: Card, b: Card): number {
 const clone = <T>(x: T): T => structuredClone(x);
 const total = (p: Player) => p.hand.length + p.up.length + p.down.length;
 export const isActive = (s: State, seat: number) => total(s.players[seat]!) > 0;
-const activeCount = (s: State) => s.players.filter((p) => total(p) > 0).length;
+export const activeCount = (s: State) => s.players.filter((p) => total(p) > 0).length;
 
 function addLog(s: State, msg: string) {
   s.log.push(msg);

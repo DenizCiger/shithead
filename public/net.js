@@ -16,16 +16,16 @@
   }
   function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
   function patch(p) { send({ type: 'settings', patch: p }); }
-  window.Net = { send: send, rules: function () { return st && st.settings ? st.settings.rules : null; } };
+  window.Net = { send: send, rules: function () { return st && st.settings ? st.settings.rules : null; }, leave: function () { openLeave(); } };
 
   function connect() {
     ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
     ws.onopen = function () {
-      connected = true; connEl.style.display = 'none';
+      connected = true; connEl.style.display = 'none'; window.Game.offline(false);
       if (session) send({ type: 'join', code: session.code, token: session.token, name: name });
       render();
     };
-    ws.onclose = function () { connected = false; connEl.style.display = 'block'; render(); setTimeout(connect, 1500); };
+    ws.onclose = function () { connected = false; connEl.style.display = 'block'; window.Game.offline(true); render(); setTimeout(connect, 1500); };
     ws.onmessage = function (e) {
       var m = JSON.parse(e.data);
       if (m.type === 'joined') {
@@ -36,15 +36,15 @@
       } else if (m.type === 'error') {
         if (st && st.phase !== 'lobby' && session) window.Game.error(m.msg); else toast(m.msg);
         if (m.msg === 'Room not found' && session) forget();
-      } else if (m.type === 'chat') { window.Chat.add(m.msg);
+      } else if (m.type === 'chat') { window.Chat.add(m.msg); window.Game.said(m.msg);
       } else if (m.type === 'react') { window.Game.react(m);
-      } else if (m.type === 'chathist') { window.Chat.history(m.log);
+      } else if (m.type === 'chathist') { window.Chat.history(m.log); window.Game.history(m.log);
       } else if (m.type === 'kicked') { forget(); toast(m.msg || 'You were removed from the room');
       } else if (m.type === 'closed') { forget(); toast('The room was closed');
       } else if (m.type === 'left') { forget(); }
     };
   }
-  function forget() { window.Chat.history([]); window.Chat.close(); session = null; st = null; modal = null; localStorage.removeItem('shithead'); window.Game.reset(); render(); }
+  function forget() { window.Chat.history([]); window.Game.history([]); window.Chat.close(); session = null; st = null; modal = null; localStorage.removeItem('shithead'); window.Game.reset(); render(); }
 
   function h(tag, attrs) {
     var el = document.createElement(tag);
@@ -259,7 +259,7 @@
     if (inGame) {
       screen.classList.remove('on');
       window.Game.push(st, st.events || []);
-      st = Object.assign({}, st, { events: [] }); // consumed; later local re-renders must not replay them
+      st = Object.assign({}, st, { events: [], lines: [] }); // consumed; later local re-renders must not replay them
     } else {
       window.Game.reset();
       screen.classList.add('on');

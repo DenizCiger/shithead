@@ -319,3 +319,71 @@ test('votekick: the host can be voted out and the crown moves on; an AFK player 
   await other.until((s) => !s.vote);
   assert.ok(notices(other).some((t) => /is back/.test(t)));
 });
+
+test('table: everybody learns who threw the top card, moves reach the chat, and neither kind of line pushes out the other', async () => {
+  const { h, code } = await room('Host');
+  h.send({ type: 'addbot' }); h.send({ type: 'addbot' });
+  const g = await joined(code, 'Guest');
+  h.send({ type: 'settings', patch: { assist: { autoOne: true, autoTake: true } } });
+  h.send({ type: 'start' });
+  const s = await g.until((s) => s.phase === 'swap');
+  assert.equal(s.thrower, null);
+  assert.deepEqual(g.inbox.find((m) => m.events?.[0]?.t === 'deal')!.lines.map((l: any) => l.text), ['New round']);
+  h.send({ type: 'chat', text: 'good luck' });
+  h.send({ type: 'ready' }); g.send({ type: 'ready' });
+  /* play until a few cards lie there, then compare what was sent */
+  for (let k = 0; k < 400 && g.st!.phase !== 'finished' && g.inbox.filter((m) => m.lines?.length).length < 90; k++) {
+    for (const c of [h, g]) {
+      const v = c.st!;
+      if (v.phase !== 'playing') continue;
+      if (v.parryId) c.send({ type: 'accept' });
+      else if (v.pendingJoker?.by === v.you && !v.pendingJoker.parry) c.send({ type: 'joker', target: v.players.find((p: any) => p.active && p.seat !== v.you).seat });
+      else if (v.current === v.you) {
+        const from = v.zone === 'hand' ? v.hand : v.zone === 'up' ? v.players[v.you].up : v.downIds.map((id: number) => ({ id, rank: 0 }));
+        const card = from.find((x: any) => v.zone === 'down' || v.playable.includes(x.rank));
+        c.send(card ? { type: 'play', ids: [card.id] } : { type: 'pickup' });
+      }
+    }
+    await new Promise((r) => setTimeout(r, 15));
+  }
+  const states = g.inbox.filter((m) => m.type === 'state' && m.events);
+  let checked = 0;
+  for (const m of states) {
+    assert.ok(m.pile === undefined || m.pile.length <= 14);
+    const top = m.pile?.at(-1), play = m.events.find((e: any) => e.t === 'play');
+    if (!top) { if (m.phase === 'playing') assert.equal(m.thrower, null); }
+    else if (play && play.cards.some((c: any) => c.id === top.id)) { assert.equal(m.thrower, play.seat); checked++; }
+  }
+  assert.ok(checked > 10, `only ${checked} throws seen`);
+  const w = await joined(code, 'Watcher', true);
+  const log = w.inbox.find((m) => m.type === 'chathist')!.log;
+  assert.ok(log.filter((m: any) => m.move).length <= 60);
+  assert.ok(log.some((m: any) => m.text === 'good luck'), 'the message is still there after many moves');
+});
+
+test('losing: the last shithead is known in the next round', async () => {
+  const { h } = await room('Host');
+  h.send({ type: 'settings', patch: { decks: 1 } });
+  h.send({ type: 'addbot' });
+  h.send({ type: 'start' });
+  await h.until((s) => s.phase === 'swap');
+  h.send({ type: 'ready' });
+  for (let k = 0; k < 1500 && h.st!.phase !== 'finished'; k++) {
+    const v = h.st!;
+    if (v.phase === 'playing' && v.parryId) h.send({ type: 'accept' });
+    else if (v.phase === 'playing' && v.pendingJoker?.by === v.you) h.send({ type: 'joker', target: 1 });
+    else if (v.phase === 'playing' && v.current === v.you) h.send({ type: 'pickup' }); // the quickest way to lose
+    if (v.phase === 'playing' && v.current === v.you && !v.canPickup) {
+      const from = v.zone === 'hand' ? v.hand : v.players[v.you].up;
+      const card = from.find((x: any) => v.playable.includes(x.rank));
+      if (card) h.send({ type: 'play', ids: [card.id] });
+    }
+    await new Promise((r) => setTimeout(r, 8));
+  }
+  assert.equal(h.st!.phase, 'finished');
+  assert.equal(h.st!.seats[h.st!.shithead].losses, 1);
+  assert.equal(h.st!.lastLoser, h.st!.shithead);
+  h.send({ type: 'start' });
+  const s = await h.until((s) => s.phase === 'swap');
+  assert.equal(s.lastLoser, h.st!.seats.findIndex((x: any) => x.losses === 1));
+});
