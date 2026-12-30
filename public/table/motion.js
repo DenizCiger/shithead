@@ -562,6 +562,28 @@ export function motion({ root, air, picture, sound }) {
       else fly(el, a.p, pose(el), at, 260, { arc: 10, lift: 0, z: 100 + i });
     });
   }
+  /* one card of my hand as it lies there, or k of a kind */
+  const ofHand = (el, j, c, k = 1) => {
+    const e = X.g.hand[j],
+      next = X.g.hand.slice(j + 1).find((n) => n.y === e.y && n.x > e.x),
+      look = { idle: X.st.turn > 0, dead: el.classList.contains('dead') };
+    return F(c, { w: e.w, h: e.h, role: 'hand', count: k, strip: Math.round(next ? next.x - e.x : e.w), ...look });
+  };
+  /* until t a stack in my hand looks as if these cards were not in it: they are still on their way */
+  function without(el, j, cards, t) {
+    const rest = X.g.hand[j].cards.filter((c) => !cards.some((x) => x[2] === c[2]));
+    if (!rest.length) return since(el, t - LAP, 1);
+    const d = document.createElement('div');
+    d.className = 'tmp';
+    d.style.cssText = 'position:absolute;inset:0;z-index:1';
+    d.innerHTML = ofHand(el, j, rest[0], rest.length);
+    add(el.firstElementChild, [{ opacity: 0 }, { opacity: 0 }], 0, t - LAP);
+    el.append(d);
+    TL.tmp.push(d);
+    until(d, t);
+  }
+  /* it lies on its stack if it is the one that is seen, and behind it if not */
+  const joining = (el, j, c, b) => over(ofHand(el, j, c), b, X.g.hand[j].c[2] === c[2] ? 50 + j : 49 + j, 'card face');
   /* my three on the table: small beside my name, large when they are all I have */
   function reserve(old, at) {
     const words = new Set(old.btn.map((e) => e.outerHTML));
@@ -985,16 +1007,27 @@ export function motion({ root, air, picture, sound }) {
   /* ---------------------------------------------------------------- the clips. The new state is already drawn; each moves the picture there from `old` and says when the next one may act */
   /* what I drew comes from the deck, and my cards change places */
   function mine(old, e, land, look) {
+    const G = X.g.hand,
+      els = $$('.card.hand'),
+      heaps = new Map(),
+      slot = (c) => G.findIndex((q) => q.cards.some((x) => x[2] === c[2])),
+      come = (e.draw || []).map((c, i) => ({ c, j: slot(c), t: land + 20 + i * 70 })).filter((q) => els[q.j]);
+    /* one that joins others of its kind comes on its own, and the stack grows when it is there */
+    for (const q of come) if (G[q.j].k > 1) heaps.set(q.j, [...(heaps.get(q.j) || []), q]);
+    heaps.forEach((l, j) => {
+      const cards = l.map((q) => q.c);
+      without(els[j], j, cards, last(l).t + 240);
+    });
     hand(old, 40, look);
     reserve(old, land + 60);
     drew(old, land + 20);
-    (e.draw || []).forEach((c, i) => {
-      const j = X.g.hand.findIndex((q) => q.cards.some((x) => x[2] === c[2])),
-        el = $$('.card.hand')[j];
-      if (!el || wasOf(old, j)) return;
-      const b = pose(el);
-      noise(land + 20 + i * 70, 'draw', 0);
-      fly(el, old.deckP, b, land + 20 + i * 70, 240, { flip: 1, bk: backOf(el, null, b), arc: 20, late: 1 });
+    come.forEach(({ c, j, t }) => {
+      const heap = heaps.get(j),
+        b = pose(els[j]),
+        el = heap ? joining(els[j], j, c, b) : els[j];
+      noise(t, 'draw', 0);
+      fly(el, old.deckP, b, t, 240, { flip: 1, bk: backOf(el, null, b), arc: 20, late: 1, ...(heap && { z: 210 }) });
+      if (heap) gone(el, last(heap).t + 240);
     });
   }
   const drew = (old, at) => {
@@ -1258,7 +1291,7 @@ export function motion({ root, air, picture, sound }) {
       const { g } = old,
         b = { cx: g.pile.cx, cy: g.pile.cy, w: g.pile.w, h: g.pile.h, r: 7 },
         j = [15, 'S', -1],
-        s = old.hand.find((h) => h.c[0] === 15 && !X.g.hand.some((q) => q.cards.some((c) => h.ids.includes(c[2])))),
+        s = old.hand.find((h) => h.c[0] === 15 && h.ids.some((id) => !X.g.hand.some((q) => q.cards.some((c) => c[2] === id)))),
         a = e.who ? old.seats[e.who].p : s?.lies || old.seats[0].p,
         land = 220,
         el = over(open(j, b.w, b.h), b, 205, 'card face'),
@@ -1324,12 +1357,20 @@ export function motion({ root, air, picture, sound }) {
     no(old, e) {
       const g = X.g.pile;
       noise(100, 'block');
+      const els = $$('.card.hand'),
+        went = new Set();
       e.ids.forEach((id) => {
         const i = X.g.hand.findIndex((q) => q.cards.some((c) => c[2] === id)),
-          el = i >= 0 ? $$('.card.hand')[i] : $(`[data-k="c${id}"]`),
+          own = i >= 0 ? els[i] : $(`[data-k="c${id}"]`),
           a = (old.cards.get('c' + id) || {}).lies;
-        if (!el || !a) return;
-        const b = pose(el),
+        if (!own || !a || went.has(i)) return;
+        if (i >= 0) went.add(i);
+        /* only some of a stack: those go alone */
+        const some = i >= 0 ? X.g.hand[i].cards.filter((c) => e.ids.includes(c[2])) : [],
+          part = some.length > 0 && some.length < X.g.hand[i].k,
+          el = part ? over(ofHand(own, i, some[0], some.length), pose(own), 95, 'card face') : own;
+        if (part) (without(own, i, some, 420), until(el, 420));
+        const b = pose(own),
           x = (g.cx - b.cx) * 0.3,
           y = (g.cy - b.cy) * 0.3,
           hung = Math.hypot(a.cx - b.cx, a.cy - b.cy) > 60;
@@ -1352,7 +1393,7 @@ export function motion({ root, air, picture, sound }) {
           0,
           420,
         );
-        zed(el, 420, 95);
+        if (!part) zed(el, 420, 95);
       });
       bump($('.prompt strong') || $('.prompt'), 125, 1.14, 260);
       $$('.btn,.gh').forEach((x) => since(x, 330, 90));
@@ -1659,7 +1700,7 @@ export function motion({ root, air, picture, sound }) {
           t0 = at + k * gp,
           o = { arc: 20, lift: 0.1, late: 1, z: 209 - Math.min(k, 60) };
         if (G[j].k < 2 && left.delete(el)) return fly(el, from, b, t0, d, o);
-        const x = over(F(c, { w: b.w, h: b.h, role: 'hand', count: 1, strip: b.w }), b, 50 + j, 'card face');
+        const x = joining(el, j, c, b);
         fly(x, from, b, t0, d, o);
         heaps.set(el, [...(heaps.get(el) || []), [x, t0 + d]]);
       });

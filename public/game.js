@@ -497,9 +497,12 @@ function pressCard(c, e) {
   /* one more of a stack with every tap, all of them with two quick ones */
   const now = performance.now(),
     twice = lastTap.id === c.rank && now - lastTap.t < 320,
-    free = c.ids.find((id) => !ui.sel.includes(id));
+    free = c.ids.find((id) => !ui.sel.includes(id)),
+    up = !twice && free === undefined;
   lastTap = { id: twice ? null : c.rank, t: now };
-  hold = { c, p, was: !twice && free === undefined, trail: [] };
+  hold = { c, p, was: up, trail: [] };
+  /* those that stand are pressed, maybe only to pull them: the next one of the stack waits until the finger leaves */
+  if (up && c.kind === 'hand') hold.more = zone().find((x) => x.rank === c.rank && !ui.sel.includes(x.id));
   if (twice) (raiseAll({ rank: c.rank }), sound('raise', 2));
   else if (free !== undefined) (raise({ id: free, rank: c.rank }), sound('raise', Math.max(0, ui.sel.length - 1)));
   redraw({ e: 'pick' });
@@ -565,8 +568,13 @@ function drop(e, cancelled) {
   if (h.swap) return swapped(h, p, cancelled);
   if (!h.moved) {
     if (!h.was || cancelled) return;
-    ui.sel = ui.sel.filter((id) => !h.c.ids.includes(id));
-    sound('lower');
+    if (h.more) {
+      raise(h.more);
+      sound('raise', ui.sel.length - 1);
+    } else {
+      ui.sel = ui.sel.filter((id) => !h.c.ids.includes(id));
+      sound('lower');
+    }
     return redraw({ e: 'pick' });
   }
   const o = h.trail[0] || { y: p.y, t: performance.now() },
@@ -693,12 +701,16 @@ addEventListener('keydown', (e) => {
       if (slot === undefined) return;
       ui.sel = ui.sel[0] === slot ? [] : [slot];
     } else {
-      const c = zone()[i];
-      if (!c) return;
-      if (st.level === 'assisted' && !st.can(c.rank)) return refuse();
-      if (e.shiftKey) raiseAll(c);
-      else if (ui.sel.includes(c.id)) ui.sel = ui.sel.filter((id) => id !== c.id);
-      else raise(c);
+      /* the stacks counted from the left. Every press takes one more of it, and after the last one they all go back */
+      const all = zone(),
+        ranks = [...new Set(all.map((c) => c.rank))],
+        stack = (v.zone === 'hand' ? ranks.map((r) => all.filter((c) => c.rank === r)) : all.map((c) => [c]))[i];
+      if (!stack) return;
+      if (st.level === 'assisted' && !st.can(stack[0].rank)) return refuse();
+      const next = stack.find((c) => !ui.sel.includes(c.id));
+      if (e.shiftKey) raiseAll(stack[0]);
+      else if (next) raise(next);
+      else ui.sel = ui.sel.filter((id) => !stack.some((c) => c.id === id));
     }
     sound('raise', Math.max(0, ui.sel.length - 1));
     redraw({ e: 'pick' });

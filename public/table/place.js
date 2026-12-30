@@ -17,7 +17,6 @@ const row = (list, x0, x1, y, w, max) => {
     x = (x0 + x1 - w - step * (list.length - 1)) / 2;
   return list.map((e, i) => ({ ...e, x: x + i * step, y, w, h: Math.round(w * 1.4) }));
 };
-const single = (hand) => hand.map((c) => ({ c, k: 1, cards: [c] }));
 /** Equal ranks on one another. The hand comes sorted. */
 export function stacks(hand) {
   const out = [];
@@ -162,8 +161,7 @@ export function place(vp, st, height = STAGE.port[1]) {
           : l.length === 6
             ? row(l, 8, W - 8, g.at(610), 58, 63)
             : rows(l.slice(0, Math.ceil(l.length / 2)), l.slice(Math.ceil(l.length / 2)));
-    /* few cards lie one by one */
-    g.hand = lay(hand.length < 15 ? single(hand) : list);
+    g.hand = lay(list);
     /* two rows break in the middle. Where that would sort the hand into can and can't, only assisted may do it */
     const n = g.hand.length,
       k = n >> 1;
@@ -186,8 +184,7 @@ export function place(vp, st, height = STAGE.port[1]) {
     g.prompt = { x: 190 + push, y: 210, w: 420 - push, h: 44 };
     g.log = { x: 620, y: 118, w: 214, h: 44, lines: 2 };
     g.tray = { x: 0, y: 262, w: W, h: 128 };
-    const l = hand.length < 12 ? single(hand) : list;
-    g.hand = narrow(l.length <= 6 ? row(l, 12, 636, 274, 72, 80) : row(l, 10, 640, 286, 60, 60), 10, 648, 332);
+    g.hand = narrow(list.length <= 6 ? row(list, 12, 636, 274, 72, 80) : row(list, 10, 640, 286, 60, 60), 10, 648, 332);
   } else {
     (DESK_SEATS[others] || []).forEach(([x, y], i) => (g.seats[i + 1] = { x, y, w: 250, h: 190, cx: x + 125, cy: y + 95 }));
     g.pile = { cx: 492, cy: 327, w: 126, h: 176 };
@@ -198,7 +195,7 @@ export function place(vp, st, height = STAGE.port[1]) {
     /* the words Your turn need their place, so there the hand moves over a little */
     const own = quiet(st),
       mid = own ? 477 : 456,
-      l = hand.length > 13 ? list : single(hand),
+      l = list,
       many = l.length > 9,
       w = many ? 80 : 94,
       step = l.length > 1 ? Math.min(many ? 56 : 100, (760 - w) / (l.length - 1), ((own ? 478 : 520) - w) / (l.length - 1)) : 0;
