@@ -20,8 +20,8 @@ after a round) and passes on what the server says; `net.js` is the connection, `
 
 `rooms.js` runs everything around the table: start, invite, lobby, ending, rules, settings, leaving. `rooms/` draws it: `draw.js`
 the pages, `motion.js` what moves on them, `rules.js` what the rules are called and do, `morph.js` redraws without disturbing a field
-or a scroll position. `sfx.js` makes the sounds (Arcade, Lethal). The font (Barlow Condensed) comes from Google Fonts; without it a
-system font is used.
+or a scroll position. `sfx.js` makes the sounds (Arcade, Lethal). The font (Barlow Condensed, SIL Open Font License) lies
+in `fonts/`: the client loads nothing from other servers.
 
 Joker rule: the caster picks who takes the pile. If the target holds a Joker in their hand they may parry: the stack flies back
 at the caster (the parry Joker is burned), who may parry again if they hold one, and so on. Otherwise the target takes the pile.

@@ -76,6 +76,17 @@ test('http: broken links get an answer instead of stopping the server', async ()
   assert.equal(h.st!.phase, 'lobby');
 });
 
+test('http: the font comes from here, and the client asks no other server for anything', async () => {
+  const get = (p: string) => new Promise<{ type?: string; cache?: string; body: string }>((res, rej) => http.get({ port: PORT, path: p }, (r) => {
+    let body = ''; r.on('data', (d) => body += d); r.on('end', () => res({ type: r.headers['content-type'], cache: r.headers['cache-control'], body }));
+  }).on('error', rej));
+  const html = (await get('/')).body, css = await get('/table/table.css'), fonts = [...css.body.matchAll(/url\('\.\.(\/fonts\/[^']+)'\)/g)].map((m) => m[1]!);
+  assert.equal(fonts.length, 4); assert.equal(css.cache, 'no-cache');
+  for (const f of fonts) { const r = await get(f); assert.equal(r.type, 'font/woff2'); assert.match(r.cache!, /immutable/); }
+  for (const m of html.matchAll(/href="(fonts\/[^"]+)"/g)) assert.ok(fonts.includes('/' + m[1]), `${m[1]} is preloaded but not used`);
+  for (const t of [html, css.body, (await get('/rooms/rooms.css')).body]) assert.doesNotMatch(t, /(src|href)="(https?:)?\/\/|url\(['"]?(https?:)?\/\/|@import/);
+});
+
 test('start: never deals from too few cards, whatever the host chose before more people sat down', async () => {
   const { h } = await room();
   for (let i = 0; i < 5; i++) h.send({ type: 'addbot' });
