@@ -38,15 +38,15 @@ const look = () => act.set({ calm: S.calm });
 
 /* on a desk the chat is a fixed column beside the table. Around the table it only comes when it is called */
 function placeChat() {
-  const { vp, k, x } = size,
+  const { vp, k } = size,
     desk = { top: 0, height: innerHeight / k + 'px', transform: `scale(${k})` };
   if (vp !== 'desk') chat.place(false);
-  else if (shown) chat.place(true, { ...desk, left: x + DESK_W * k + 'px' });
+  else if (shown) chat.place(true, { ...desk, left: size.table + DESK_W * k + 'px', width: size.chat + 'px' }, size.free);
   else chat.place(false, { ...desk, left: innerWidth - 400 * k + 'px' });
 }
 onFit(() => {
   placeChat();
-  act.set({ bleed: [Math.ceil(size.x / size.k), Math.ceil(size.y / size.k)] });
+  act.set({ bleed: [Math.ceil(size.table / size.k), Math.ceil(size.y / size.k)] });
   redraw();
 });
 
@@ -99,7 +99,7 @@ const left = () => Math.max(0, Math.ceil((ui.voteEnds - Date.now()) / 1000));
 function vote() {
   const v = cur?.st.vote;
   if (v) v.left = left();
-  chat.vote(v && size.vp === 'desk' ? voteCard(v, 276) : '');
+  chat.vote(v && size.vp === 'desk' ? voteCard(v, size.chat - 24) : '', size.chat - 24);
 }
 setInterval(() => {
   if (!cur?.st.vote || !shown) return;
@@ -330,7 +330,7 @@ function tapEmoji(i) {
 const CARD = '[data-hand],[data-card],[data-up],[data-blind]',
   THING = '[data-do],[data-emoji],[data-seat]';
 const nameOf = (el) => el && ['do', 'emoji', 'seat'].map((k) => el.dataset[k] !== undefined && `${k}:${el.dataset[k]}`).find(Boolean);
-const point = (e) => ({ x: (e.clientX - size.x) / size.k, y: (e.clientY - size.y) / size.k });
+const point = (e) => ({ x: (e.clientX - size.table) / size.k, y: (e.clientY - size.y) / size.k });
 let tap = null,
   lastTap = { id: null, t: 0 };
 /** The card under a finger: { id, kind, stack } */

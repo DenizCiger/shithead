@@ -21,7 +21,8 @@
 }
 /* on a desk the chat keeps its column at the ending */
 .desk .ending {
-  right: 300px;
+  left: var(--shift);
+  right: calc(300px - var(--shift));
 }
 .rm .at {
   position: absolute;

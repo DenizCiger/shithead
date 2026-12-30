@@ -14,6 +14,7 @@ const filter = [
 export function talk({ el, say, act, changed }) {
   let side = false,
     phone = true,
+    strip = false,
     only = false,
     open = false,
     unread = 0,
@@ -40,7 +41,7 @@ export function talk({ el, say, act, changed }) {
   };
   const down = () => (list.scrollTop = list.scrollHeight);
   const look = () => {
-    el.className = `ct ${side ? 'side' : 'full'}${open ? ' open' : ''}${only ? ' only' : ''}${el.dataset.my ? ' my' : ''}`;
+    el.className = `ct ${side ? 'side' : 'full'}${strip ? ' strip' : ''}${open ? ' open' : ''}${only ? ' only' : ''}${el.dataset.my ? ' my' : ''}`;
     el.querySelectorAll('[data-show]').forEach((b) => b.setAttribute('aria-pressed', String((only ? 'only' : '') === b.dataset.show)));
   };
   /* the keyboard of a phone takes its place from below: the chat fills what is left */
@@ -124,18 +125,20 @@ export function talk({ el, say, act, changed }) {
       $('.nw').textContent = my ? '' : text;
       look();
     },
-    vote(html) {
+    vote(html, w) {
       if (html === voteHtml) return;
       voteHtml = html;
-      vote.innerHTML = html && slab(276, 128, 'var(--flo)', { s: 1 }) + html;
+      vote.innerHTML = html && slab(w, 128, 'var(--flo)', { s: 1 }) + html;
     },
-    /** isSide: always there, as a column. style: where the column lies. Without one it takes the whole screen of a phone. */
-    place(isSide, style) {
+    /** isSide: always there, as a column. style: where the column lies. Without one it takes the whole screen of a phone.
+        free: there is room on its right, too, so it is a strip and not the edge of the window. */
+    place(isSide, style, free = false) {
       const was = side;
       side = isSide;
       phone = !style;
+      strip = free;
       if (side) open = false;
-      Object.assign(el.style, { left: '', top: '', height: '', transform: '' }, style);
+      Object.assign(el.style, { left: '', top: '', width: '', height: '', transform: '' }, style);
       look();
       room();
       if (was !== side) down();
