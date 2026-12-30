@@ -59,7 +59,8 @@ const genCode = () => {
 };
 
 const server = http.createServer((req, res) => {
-  let url = decodeURIComponent((req.url ?? '/').split('?')[0]!);
+  let url: string;
+  try { url = decodeURIComponent((req.url ?? '/').split('?')[0]!); } catch { res.writeHead(400).end('Bad request'); return; }
   if (url === '/') url = '/index.html';
   const file = path.normalize(path.join(PUBLIC, url));
   if (!file.startsWith(PUBLIC) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
@@ -553,13 +554,16 @@ function handle(ws: WebSocket, msg: any) {
   };
 
   switch (msg.type) {
-    case 'start':
+    case 'start': {
       if (!isHost) return err('Only the host can start');
       if (room.game && room.game.phase !== 'finished') return err('Already started');
       if (room.seats.length < E.MIN_PLAYERS) return err('Need at least 2 players');
+      const players = room.seats.length, least = E.minDecks(players, room.settings.rules.jokers);
+      if (room.settings.decks && room.settings.decks < least) return err(`Not enough cards for ${players} players: use at least ${least} decks`);
       room.game = E.newGame(room.seats.map((s) => s.name), Math.random, room.settings.decks || undefined, room.settings.rules);
       room.seats.forEach((s) => { s.lastAct = Date.now(); });
       return broadcast(room, [{ t: 'deal' }]);
+    }
     case 'lobby': // back to lobby after a game
       if (!isHost) return err('Only the host can do that');
       if (room.game?.phase !== 'finished') return err('Game is still running');

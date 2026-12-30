@@ -125,9 +125,18 @@ export function defaultDecks(players: number): number {
   return Math.ceil(players / 2);
 }
 
+/** Fewest decks that still deal everybody nine cards. */
+export function minDecks(players: number, jokers: boolean): number {
+  return Math.ceil((players * 9) / (jokers ? 54 : 52));
+}
+
 export function newGame(names: string[], rng: Rng = Math.random, decks: number = defaultDecks(names.length), rules: Rules = AHIF): State {
   if (names.length < MIN_PLAYERS || names.length > MAX_PLAYERS) throw new Error('2-6 players required');
+  if (decks < minDecks(names.length, rules.jokers)) throw new Error('Not enough cards');
   const deck = shuffle(buildDeck(decks, rules.jokers), rng);
+  // Clients see the ids of their own face-down cards, so an id must not say which card it is.
+  const ids = shuffle(deck.map((c) => c.id), rng);
+  deck.forEach((c, i) => { c.id = ids[i]!; });
   const players: Player[] = names.map((name) => ({ name, hand: [], up: [], down: [], ready: false }));
   for (const p of players) {
     for (let i = 0; i < 3; i++) p.down.push(deck.pop()!);

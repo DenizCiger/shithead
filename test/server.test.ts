@@ -2,6 +2,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
+import http from 'node:http';
 import WebSocket from 'ws';
 
 const PORT = 4300 + Math.floor(Math.random() * 500);
@@ -63,6 +64,29 @@ test('settings: host edits, presets fill rules, guests are refused, limits are e
   h.send({ type: 'settings', patch: { maxPlayers: 6, decks: 3, assist: { autoStack: true }, rules: { difficulty: 'expert' } } });
   const t = await g.until((s) => s.settings.decks === 3);
   assert.equal(t.settings.assist.autoStack, true); assert.equal(t.settings.rules.difficulty, 'expert');
+});
+
+test('http: broken links get an answer instead of stopping the server', async () => {
+  for (const p of ['/%', '/%E0%A4%A', '/index.html%', '/%00', '/..%2fpackage.json', '/nothing-here']) {
+    const status = await new Promise<number>((res, rej) => http.get({ port: PORT, path: p }, (r) => { r.resume(); res(r.statusCode!); }).on('error', rej));
+    assert.ok(status === 400 || status === 404, `${p} answered ${status}`);
+  }
+  const { h } = await room(); // still up, and rooms still work
+  assert.equal(h.st!.phase, 'lobby');
+});
+
+test('start: refuses a deck too small for the table, says why, and starts once it is big enough', async () => {
+  const { h } = await room();
+  for (let i = 0; i < 5; i++) h.send({ type: 'addbot' });
+  h.send({ type: 'settings', patch: { decks: 1, rules: { jokers: false } } }); // 52 cards, 54 to deal
+  await h.until((s) => s.seats.length === 6 && s.settings.decks === 1 && !s.settings.rules.jokers);
+  h.send({ type: 'start' });
+  assert.equal(await h.nextError(), 'Not enough cards for 6 players: use at least 2 decks');
+  assert.equal(h.st!.phase, 'lobby');
+  h.send({ type: 'settings', patch: { decks: 2 } });
+  h.send({ type: 'start' });
+  const s = await h.until((s) => s.phase === 'swap');
+  assert.equal(s.deckCount, 104 - 54);
 });
 
 test('leaving: guests leave, the host hands over the crown or closes the room', async () => {
