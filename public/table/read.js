@@ -99,7 +99,8 @@ export function read(v, mem, ui) {
         place: v.finished.indexOf(p.seat) + 1 || v.finished.length + 1,
         hand: p.handCount,
         up: (mem.up[p.seat] || []).map((id) => up.get(id) || null),
-        down: mem.down[p.seat] || [null, null, null],
+        /* only whether a card lies there: they are tested for truth, and 0 is a card's number too */
+        down: (mem.down[p.seat] || [null, null, null]).map((x) => (x === null ? null : true)),
         fresh: v.lastLoser === p.seat,
         drunk: !!v.drunk?.includes(p.seat),
         done: swap && p.ready,
